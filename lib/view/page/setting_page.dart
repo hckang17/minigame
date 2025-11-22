@@ -47,7 +47,7 @@ class _SettingPageState extends State<SettingPage> {
                   ),
                 ),
                 SizedBox(
-                  width: 40,
+                  width: 40, 
                   child: Text(
                     (_volume * 100).round().toString(),
                     textAlign: TextAlign.right,
