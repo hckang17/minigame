@@ -1,24 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
+import 'package:mygame/source/maps/map1.dart';
 
-import '../mygame.dart';
+/*
+  실제로 게임이 작동하는 부분
+*/
 
 class GamePage extends StatelessWidget {
-  const GamePage({super.key});
+  const GamePage({
+    super.key,
+    required this.initialVolume,
+  });
+
+  final double initialVolume;
 
   @override
   Widget build(BuildContext context) {
-    final myGame = MyGame();
+    final game = Map1Game(initialVolume: initialVolume);
 
     return Scaffold(
       body: Stack(
         children: [
-          // 실제 게임 화면
-          GameWidget<MyGame>(
-            game: myGame,
+          GameWidget<Map1Game>(
+            game: game,
           ),
-
-          // 예시: 왼쪽 위에 뒤로가기 버튼 하나
           Positioned(
             top: 32,
             left: 16,

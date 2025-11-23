@@ -1,24 +1,18 @@
 import 'package:flutter/material.dart';
-import '../../model/setting.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mygame/provider/settingDataProvider.dart';
 
-class SettingPage extends StatefulWidget {
+class SettingPage extends ConsumerWidget {
   const SettingPage({super.key});
 
   @override
-  State<SettingPage> createState() => _SettingPageState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final setting = ref.watch(settingProvider);
+    final viewModel = ref.read(settingProvider.notifier);
 
-class _SettingPageState extends State<SettingPage> {
-  late double _volume;
+    final volume = setting.volume;
+    print("[SettingPage] 현재 볼륨 : $volume");
 
-  @override
-  void initState() {
-    super.initState();
-    _volume = appSetting.volume; // 현재 설정값으로 초기화
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('설정'),
@@ -33,23 +27,20 @@ class _SettingPageState extends State<SettingPage> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: Slider(
-                    value: _volume,
+                    value: volume,
                     min: 0.0,
                     max: 1.0,
                     divisions: 10,
-                    label: _volume.toStringAsFixed(1),
+                    label: volume.toStringAsFixed(1),
                     onChanged: (value) {
-                      setState(() {
-                        _volume = value;
-                        appSetting.volume = value; // 전역 설정 갱신
-                      });
+                      viewModel.setVolume(value);
                     },
                   ),
                 ),
                 SizedBox(
-                  width: 40, 
+                  width: 40,
                   child: Text(
-                    (_volume * 100).round().toString(),
+                    (volume * 100).round().toString(),
                     textAlign: TextAlign.right,
                   ),
                 ),
@@ -57,7 +48,7 @@ class _SettingPageState extends State<SettingPage> {
             ),
             const SizedBox(height: 24),
             Text(
-              '현재 볼륨: ${(appSetting.volume * 100).round()}%',
+              '현재 볼륨: ${(volume * 100).round()}%',
               style: const TextStyle(fontSize: 16),
             ),
           ],

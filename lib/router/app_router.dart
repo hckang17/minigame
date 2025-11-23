@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mygame/view/page/gamepage.dart';
-
-import '../view/page/landing_page.dart';
-import '../view/page/main_page.dart';
-import '../view/page/setting_page.dart';
+import 'package:mygame/view/page/landing_page.dart';
+import 'package:mygame/view/page/main_page.dart';
+import 'package:mygame/view/page/setting_page.dart';
 
 class AppRoutes {
   static const landing = '/';
@@ -31,12 +30,14 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.game:
+        final volumeArg = settings.arguments as double?;
         return MaterialPageRoute(
-          builder: (_) => const GamePage(),
+          builder: (_) => GamePage(
+            initialVolume: volumeArg ?? 0.5,
+          ),
           settings: settings,
         );
       default:
-        // 알 수 없는 라우트 들어오면 일단 메인으로
         return MaterialPageRoute(
           builder: (_) => const MainPage(),
           settings: settings,

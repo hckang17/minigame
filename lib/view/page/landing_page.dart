@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../router/app_router.dart';
+import 'package:mygame/router/app_router.dart';
 
 class LandingPage extends StatelessWidget {
   const LandingPage({super.key});
@@ -11,7 +11,6 @@ class LandingPage extends StatelessWidget {
         child: ElevatedButton(
           child: const Text('TAP TO START'),
           onPressed: () {
-            // 메인 페이지로 넘어가기 (뒤로가기 못 하게 하고 싶으면 pushReplacementNamed)
             Navigator.of(context).pushReplacementNamed(AppRoutes.main);
           },
         ),

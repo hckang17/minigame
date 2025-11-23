@@ -1,10 +1,20 @@
+import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'router/app_router.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyApp());
+
+  // 🔊 BGM 시스템 초기화
+  FlameAudio.bgm.initialize();
+
+  runApp(
+    const ProviderScope(
+      child: MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -16,8 +26,8 @@ class MyApp extends StatelessWidget {
       title: 'Flutter 2D Game',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(),
-      initialRoute: AppRoutes.landing,           // ✅ 시작 페이지
-      onGenerateRoute: AppRouter.onGenerateRoute, // ✅ 라우터 분리
+      initialRoute: AppRoutes.landing,
+      onGenerateRoute: AppRouter.onGenerateRoute,
     );
   }
 }
