@@ -97,6 +97,7 @@ class Map1Game extends FlameGame
 
   void onPlayerDead() {
     if (isGameOver) return;
+    
     isGameOver = true;
     isGameOverNotifier.value = true;
     gameRef.remove(player);
@@ -149,7 +150,7 @@ class Map1Player extends Player with HasGameRef<Map1Game> {
 
   @override
   void onDeath() {
-    super.onDeath();
+    super.onDeath(); // 사실상 아무것도 없음.
     gameRef.onPlayerDead();
   }
 }

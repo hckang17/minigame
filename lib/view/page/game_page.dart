@@ -50,6 +50,11 @@ class _GamePageState extends State<GamePage> {
     final double topBarHeight = 70.h;
     final double bottomBarHeight = 30.h;
 
+    // ✅ 상태바/노치 높이
+    final padding = MediaQuery.of(context).padding;
+    final double safeTop = padding.top;
+    final double safeBottom = padding.bottom;
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: ValueListenableBuilder<bool>(
@@ -61,7 +66,7 @@ class _GamePageState extends State<GamePage> {
               Positioned.fill(
                 child: Padding(
                   padding: EdgeInsets.only(
-                    top: topBarHeight,
+                    top: safeTop + topBarHeight,
                     bottom: bottomBarHeight,
                   ),
                   child: GameWidget<Map1Game>(
@@ -73,15 +78,15 @@ class _GamePageState extends State<GamePage> {
               // ② Timer & Score (게임 화면 기준 좌상단/우상단) - 게임오버면 숨김
               if (!isGameOver) ...[
                 Positioned(
-                  left: 16.w,
-                  top: topBarHeight + 8.h,
+                  left: 8.w,
+                  top: safeTop + topBarHeight + 8.h,
                   child: GameTimerDisplay(
                     timeListenable: game.elapsedTime,
                   ),
                 ),
                 Positioned(
-                  right: 16.w,
-                  top: topBarHeight + 8.h,
+                  right: 8.w,
+                  top: safeTop + topBarHeight + 8.h,
                   child: GameScoreDisplay(
                     scoreListenable: game.score,
                   ),
@@ -91,7 +96,7 @@ class _GamePageState extends State<GamePage> {
               // ③ 상단 HUD - 게임오버 시 남겨둘지 여부는 취향인데, 일단 유지
               if (!isGameOver)
                 Positioned(
-                  top: 0,
+                  top: 0.h,
                   left: 0,
                   right: 0,
                   child: SafeArea(
@@ -105,7 +110,7 @@ class _GamePageState extends State<GamePage> {
                         diamonds: 0,
                         onPressedPause: () {
                           // TODO: 일시정지 로직
-                          // game.pauseEngine();
+                          game.pauseEngine();
                         },
                       ),
                     ),

@@ -134,6 +134,7 @@ class Player extends RectangleComponent
     print('[Player] 남은 HP : ${currentHp}');
     if (currentHp <= 0) {
       currentHp = 0;
+      print('[Player] onDeath호출!!');
       onDeath();
     }
     
