@@ -1,8 +1,12 @@
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'router/app_router.dart';
+
+/// 🔔 전역 RouteObserver 선언 (MainPage에서 import해서 사용)
+final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,12 +26,22 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter 2D Game',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(),
-      initialRoute: AppRoutes.landing,
-      onGenerateRoute: AppRouter.onGenerateRoute,
+    // 👉 여기서 ScreenUtilInit으로 전체 앱을 감쌈
+    return ScreenUtilInit(
+      // 네가 기준으로 잡고 싶은 디자인 사이즈
+      designSize: const Size(400, 900),
+      minTextAdapt: true,
+      splitScreenMode: true,
+      builder: (context, child) {
+        return MaterialApp(
+          title: 'Flutter 2D Game',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData.dark(),
+          initialRoute: AppRoutes.landing,
+          onGenerateRoute: AppRouter.onGenerateRoute,
+          navigatorObservers: [routeObserver],
+        );
+      },
     );
   }
 }

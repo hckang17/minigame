@@ -50,11 +50,12 @@ class Enemy extends RectangleComponent with CollisionCallbacks {
       Set<Vector2> intersectionPoints, PositionComponent other) {
     super.onCollisionStart(intersectionPoints, other);
 
-    if (other is Player) {
-      other.onHit(attackPower);
-      print('[enemy] 충돌!');
-      // 기본 구현에서는 여기까지만 하고,
-      // 각 맵에서 Enemy를 상속해서 추가 행동(자폭, 이펙트 등)을 정의할 수 있다.
-    }
+    // if (other is Player) {
+    //   other.onHit(attackPower);
+    //   print('[enemy] 충돌!');
+    //   print('[enemy] Player의 남은 HP : ${other.currentHp}');
+    //   // 기본 구현에서는 여기까지만 하고,
+    //   // 각 맵에서 Enemy를 상속해서 추가 행동(자폭, 이펙트 등)을 정의할 수 있다.
+    // }
   }
 }

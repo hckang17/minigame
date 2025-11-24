@@ -13,7 +13,7 @@ class Player extends RectangleComponent
     Vector2? size,
     Anchor anchor = Anchor.center,
   }) : super(
-          size: size ?? Vector2(40, 40),
+          size: size ?? Vector2(20, 20),
           anchor: anchor,
         ) {
     currentHp = maxHp;
@@ -131,10 +131,12 @@ class Player extends RectangleComponent
   // ─────────────────────────────────────────
   void onHit(int damage) {
     currentHp -= damage;
+    print('[Player] 남은 HP : ${currentHp}');
     if (currentHp <= 0) {
       currentHp = 0;
       onDeath();
     }
+    
   }
 
   void onDeath() {

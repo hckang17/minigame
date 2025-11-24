@@ -1,83 +1,113 @@
 // lib/game/maps/map1.dart
-import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flame/text.dart';  // Flame의 TextStyle
-import 'package:flame/camera.dart';
 import 'package:flame/game.dart';
 import 'package:flame/components.dart';
-import 'package:flame/collisions.dart';
 import 'package:flame/events.dart';
-import '../player/player.dart';
-import '../enemy/enemy.dart';
+import '../../player/player.dart';
+import '../../enemy/enemy.dart';
 import 'package:flame_audio/flame_audio.dart';
+import 'map1_pattern.dart';
+import 'package:flutter/foundation.dart';
 
 class Map1Game extends FlameGame
-    with HasCollisionDetection, HasKeyboardHandlerComponents {
+    with HasCollisionDetection, HasKeyboardHandlerComponents, HasGameRef {
   Map1Game({required this.initialVolume});
 
   final double initialVolume;
   late double volume;
 
+  /// 플레이어
   late Map1Player player;
-  late Timer _enemySpawnTimer;
-  final Random _random = Random();
+
+  /// Map1에서 읽어드릴 패턴 컨트롤러로
+  late Map1PatternController patternController;
 
   bool isGameOver = false;
 
+  /// 👇 게임 전체에서 공유할 공식 타이머 & 점수
+  final ValueNotifier<Duration> elapsedTime = ValueNotifier(Duration.zero);
+  final ValueNotifier<int> score = ValueNotifier(0);
+
+  /// 플레이어 HP 비율 (0.0 ~ 1.0)
+  final ValueNotifier<double> playerHpRatio = ValueNotifier(1.0);
+
+  /// Flutter 쪽에서 구독할 GameOver 상태
+  final ValueNotifier<bool> isGameOverNotifier = ValueNotifier(false);
+
+
+  /// 🚩 Map1이 로딩될 때 진행되는 것
   @override
   Future<void> onLoad() async {
     await super.onLoad();
     volume = initialVolume;
 
-    FlameAudio.bgm.initialize();
+    FlameAudio.bgm.stop();
     await FlameAudio.bgm.play('bgm/bgm_1.mp3', volume: volume);
 
-    // 세로 화면 고정 (원하는 값으로 조정)
-    // camera.viewport = FixedResolutionViewport(
-    //   resolution: Vector2(360, 640),
-    // );
-
-
-    // 플레이어 생성 (Map1 전용 Player)
-    player = Map1Player(maxHp: 3)..position = Vector2(size.x / 2, size.y - 80);
+    // 플레이어 생성
+    player = Map1Player(maxHp: 5)
+      ..position = Vector2(size.x / 2, size.y - 80);
     add(player);
 
-    // 적 스폰 타이머
-    _enemySpawnTimer = Timer(
-      0.8,
-      onTick: _spawnEnemy,
-      repeat: true,
-    );
-  }
+    // 패턴 컨트롤러 생성
+    patternController = Map1PatternController(this);
 
-  void _spawnEnemy() {
-    if (isGameOver) return;
-
-    final x = _random.nextDouble() * size.x;
-    final enemy = Map1Enemy(
-      initialPosition: Vector2(x, -30),
-    );
-    add(enemy);
+    // 초기 HP 비율 세팅
+    playerHpRatio.value = 1.0;    
   }
 
   @override
   void update(double dt) {
     super.update(dt);
-    _enemySpawnTimer.update(dt);
+
+    if (!isGameOver) {
+      // ⏱ 공식 타이머 업데이트 (UI와 게임 로직에서 같이 사용)
+      final current = elapsedTime.value;
+      final increment = Duration(
+        microseconds: (dt * 1e6).toInt(), // dt를 Duration으로 변환
+      );
+      elapsedTime.value = current + increment;
+
+
+    // 패턴 업데이트만 해주면, 내부에서 적 스폰을 알아서 함
+    patternController.update(dt);
+    }
   }
 
-  /// 설정에서 볼륨이 바뀌었을 때 게임 쪽으로 전달하고 싶으면 사용
-  void updateVolume(double v) {
-    volume = v;
+  /// 점수 추가 로직 (적 처치, 아이템 획득 등에서 사용)
+  void addScore(int delta) {
+    score.value += delta;
+    // TODO :: 점수추가로직 구현하기
   }
 
-  /// 플레이어가 죽었을 때 호출
+  /// Player가 HP를 잃을 때마다 호출해서 HP 비율 업데이트
+  void updatePlayerHpRatio({
+    required int currentHp,
+    required int maxHp,
+  }) {
+    if (maxHp <= 0) {
+      playerHpRatio.value = 0;
+    } else {
+      playerHpRatio.value =
+          (currentHp / maxHp).clamp(0.0, 1.0);
+    }
+  }
+
   void onPlayerDead() {
     if (isGameOver) return;
     isGameOver = true;
+    isGameOverNotifier.value = true;
+    gameRef.remove(player);
 
-    // TODO: 게임오버 연출 (텍스트, 버튼 등) 추가
+    // 🔊 BGM 중지
+    FlameAudio.bgm.stop();
+
+    // 🔊 게임오버 효과음 1회 재생
+    // 경로는 프로젝트에 맞게 조정해줘 (예: 'bgm/gameover.mp3' or 'effects/gameover.mp3')
+    FlameAudio.play('effects/timeout.mp3', volume: volume);
+
     print('게임오버');
   }
 }
@@ -107,6 +137,17 @@ class Map1Player extends Player with HasGameRef<Map1Game> {
   }
 
   @override
+  void onHit(int damage) {
+    super.onHit(damage); // Player의 HP 감소 처리
+
+    // 현재 HP 비율 갱신
+    gameRef.updatePlayerHpRatio(
+      currentHp: currentHp,
+      maxHp: maxHp,
+    );
+  }
+
+  @override
   void onDeath() {
     super.onDeath();
     gameRef.onPlayerDead();
@@ -115,7 +156,6 @@ class Map1Player extends Player with HasGameRef<Map1Game> {
 
 // ─────────────────────────────────────────
 // Map1 전용 Enemy: 아래로 떨어지다가 화면 밖이면 제거
-// 패턴이 필요하면 여기서 override해서 구현
 // ─────────────────────────────────────────
 class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
   Map1Enemy({required Vector2 initialPosition})
@@ -162,7 +202,7 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
       other.onHit(attackPower);
 
       // 2) 효과음 재생
-      crash_effect.start();
+      crash_effect.start(volume: gameRef.volume);
 
       // 3) 충돌 위치에 데미지 텍스트 추가
       // intersectionPoints가 비어있을 수도 있으니 fallback으로 플레이어 위치 사용
@@ -171,7 +211,10 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
           : other.position.clone();
 
       gameRef.add(
-        DamageText(position: hitPosition),
+        DamageText(
+          position: hitPosition,
+          text: 'HP - $attackPower',   // 🔥 데미지 값 반영
+        ),
       );
     }
 
@@ -186,7 +229,7 @@ class DamageText extends TextComponent {
 
   DamageText({
     required Vector2 position,
-    String text = 'HP - 1',
+    required String text,
   }) : super(
           text: text,
           position: position,

@@ -1,0 +1,88 @@
+import 'dart:math';
+import 'package:flame/components.dart';
+import 'map1.dart';
+
+class Map1PatternController {
+  Map1PatternController(this.game);
+
+  final Map1Game game;
+  final Random _random = Random();
+
+  // 타이머 기반 단발 이벤트 컨트롤용 플래그
+  bool waveSpawned = false;
+
+  /// 매 프레임 업데이트 → 시간 기반으로 패턴 실행
+  void update(double dt) {
+    if (game.isGameOver) return;
+
+    final elapsed = game.elapsedTime.value; // 👈 Duration
+    final seconds = elapsed.inMilliseconds / 1000.0;
+
+    // 0 ~ 10초: 기본 랜덤 스폰
+    if (seconds < 10) {
+      _basicRandomSpawn(dt);
+    }
+    // 10초 ~ 20초: 웨이브 1회 출현
+    else if (seconds < 20) {
+      if (!waveSpawned) {
+        _spawnWave();
+        waveSpawned = true;
+      }
+    }
+    // 20초 이후: 하드 패턴
+    else {
+      _hardPattern(dt);
+    }
+  }
+
+  // -------------------------------
+  // 기본 랜덤 스폰 (0 ~ 10초)
+  // -------------------------------
+  double _basicTimer = 0;
+  void _basicRandomSpawn(double dt) {
+    _basicTimer += dt;
+    if (_basicTimer >= 0.8) {
+      _basicTimer = 0;
+      final x = _random.nextDouble() * game.size.x;
+      _spawnEnemy(Vector2(x, -30));
+    }
+  }
+
+  // -------------------------------
+  // 웨이브 스폰 (10초)
+  // -------------------------------
+  void _spawnWave() {
+    const count = 6;
+    final gap = game.size.x / (count + 1);
+
+    for (int i = 1; i <= count; i++) {
+      final x = gap * i;
+      _spawnEnemy(Vector2(x, -40));
+    }
+  }
+
+  // -------------------------------
+  // 하드 패턴 (20초 이후)
+  // -------------------------------
+  double _hardTimer = 0;
+  bool left = true;
+
+  void _hardPattern(double dt) {
+    _hardTimer += dt;
+    if (_hardTimer >= 0.6) {
+      _hardTimer = 0;
+
+      final x = left ? game.size.x * 0.2 : game.size.x * 0.8;
+      left = !left;
+
+      _spawnEnemy(Vector2(x, -30));
+    }
+  }
+
+  // -------------------------------
+  // Enemy 추가
+  // -------------------------------
+  void _spawnEnemy(Vector2 pos) {
+    game.add(Map1Enemy(initialPosition: pos));
+  }
+}
