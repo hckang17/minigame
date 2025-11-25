@@ -1,37 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mygame/provider/userDataProvider.dart';
+import 'package:mygame/router/app_router.dart';
 
-class GameTopBar extends StatelessWidget {
-  const GameTopBar({
+class MainTopBar extends ConsumerWidget {
+  const MainTopBar({
     super.key,
-    required this.mapName,
-    required this.playerName,
-    required this.onPressedPause,
-    this.gold = 0,
-    this.diamonds = 0,
   });
 
-  final String mapName;
-  final String playerName;
-  final int gold;
-  final int diamonds;
-  final VoidCallback onPressedPause;
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(userDataProvider);
+
     return Container(
       height: 70.h,
       padding: EdgeInsets.symmetric(horizontal: 12.w),
-      color: const Color.fromARGB(255, 255, 255, 255).withOpacity(0.75),
+      color: Colors.white.withOpacity(0.75),
       child: Row(
         children: [
-          /// ─ Left Zone : (1줄) Nickname / (2줄) Gold + Diamonds
+          /// ─ Left Zone : Nickname + Gold + Diamonds + EXP
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1줄: 아이콘 + Nickname
+                // Nickname
                 Row(
                   children: [
                     Icon(
@@ -42,30 +36,40 @@ class GameTopBar extends StatelessWidget {
                     SizedBox(width: 6.w),
                     Flexible(
                       child: Text(
-                        playerName,
+                        user.nickname,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: Colors.black,
-                          fontSize: 10.sp,
+                          fontSize: 12.sp,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ],
                 ),
+
                 SizedBox(height: 4.h),
-                // 2줄: Gold + Diamonds
+
+                // Gold + Diamonds + EXP
                 Row(
                   children: [
                     _CurrencyChip(
                       icon: Icons.monetization_on,
-                      label: '$gold',
+                      label: '${user.gold}',
+                      iconColor: Colors.amber,
                     ),
                     SizedBox(width: 6.w),
                     _CurrencyChip(
                       icon: Icons.diamond,
-                      label: '$diamonds',
+                      label: '${user.diamonds}',
+                      iconColor: Colors.blueAccent,
+                    ),
+                    SizedBox(width: 6.w),
+                    _CurrencyChip(
+                      icon: Icons.star,
+                      label: '${user.exp}',
+                      iconColor: Colors.orangeAccent,
                     ),
                   ],
                 ),
@@ -73,46 +77,18 @@ class GameTopBar extends StatelessWidget {
             ),
           ),
 
-          /// ─ Center Zone : Map Name
-          Expanded(
-            child: Center(
-              child: Text(
-                mapName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-
-          /// ─ Right Zone : Pause Button
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: SizedBox(
-                height: 40.h,
-                child: OutlinedButton(
-                  onPressed: onPressedPause,
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Colors.black),
-                    foregroundColor: Colors.black,
-                    padding: EdgeInsets.symmetric(horizontal: 12.w),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  child: Text(
-                    'Pause',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+          /// ─ Right Zone : Settings (톱니바퀴) 버튼
+          SizedBox(
+            width: 50.w,
+            height: 50.h,
+            child: IconButton(
+              onPressed: () {
+                Navigator.of(context).pushNamed(AppRoutes.setting);
+              },
+              icon: Icon(
+                Icons.settings,
+                size: 28.sp,
+                color: Colors.black,
               ),
             ),
           ),
@@ -126,10 +102,12 @@ class _CurrencyChip extends StatelessWidget {
   const _CurrencyChip({
     required this.icon,
     required this.label,
+    required this.iconColor,
   });
 
   final IconData icon;
   final String label;
+  final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +130,7 @@ class _CurrencyChip extends StatelessWidget {
           Icon(
             icon,
             size: 14.sp,
-            color: Colors.amber,
+            color: iconColor,
           ),
           SizedBox(width: 3.w),
           Text(

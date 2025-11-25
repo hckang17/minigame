@@ -1,9 +1,13 @@
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import 'package:mygame/provider/settingDataProvider.dart';
+import 'package:mygame/source/widget/main_top_bar.dart';
 import '../../router/app_router.dart';
 import 'package:mygame/main.dart';
+
 
 class MainPage extends ConsumerStatefulWidget {
   const MainPage({super.key});
@@ -27,11 +31,9 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
     );
 
     // 2. 설정값 변경 감지해서 BGM 볼륨 반영
-    //    (슬라이더로 volume 바꿀 때마다 호출됨)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.listen(settingProvider, (previous, next) {
         if (previous == null || previous.volume != next.volume) {
-          // 🔁 볼륨 바뀔 때마다 BGM을 새 볼륨으로 재생
           FlameAudio.bgm.stop();
           FlameAudio.bgm.play(
             'bgm/waitroom.mp3',
@@ -53,7 +55,6 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
 
   @override
   void dispose() {
-    // MainPage가 완전히 사라질 때 대기실 BGM도 정리할지 여부는 선택사항
     routeObserver.unsubscribe(this);
     super.dispose();
   }
@@ -75,9 +76,14 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
     final setting = ref.watch(settingProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Main Menu'),
-        centerTitle: true,
+      // ✅ 기존 AppBar 제거하고 커스텀 MainTopBar 사용
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(70.h),
+        child: const SafeArea(
+          top: true,
+          bottom: false,
+          child: MainTopBar(),
+        ),
       ),
       body: Center(
         child: Column(
@@ -86,8 +92,6 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
             ElevatedButton(
               onPressed: () {
                 // TODO :: 캐릭터정보, 설정정보, 유저정보 등 넘겨줘야함.
-                // 여기서는 BGM stop은 GamePage에서 해도 되고,
-                // 이 버튼에서 해도 됨 (취향)
                 FlameAudio.bgm.stop();
 
                 Navigator.of(context).pushNamed(
@@ -98,12 +102,7 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
               child: const Text('Map1'),
             ),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pushNamed(AppRoutes.setting);
-              },
-              child: const Text('설정'),
-            ),
+            // ❌ 임시 '설정' 버튼은 더 이상 필요 없어서 제거됨
           ],
         ),
       ),

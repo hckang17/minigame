@@ -7,7 +7,7 @@ import 'package:flame/events.dart';
 import 'package:flutter/services.dart';
 
 class Player extends RectangleComponent
-    with KeyboardHandler, DragCallbacks, CollisionCallbacks {
+    with KeyboardHandler, CollisionCallbacks {
   Player({
     this.maxHp = 3,
     Vector2? size,
@@ -34,9 +34,14 @@ class Player extends RectangleComponent
   bool _moveUp = false;
   bool _moveDown = false;
 
-  // ── 드래그용 (모바일/PC 공통) ──
-  double? _dragOffsetX;
-  double? _dragOffsetY;
+  // 🔥 조이스틱/패드에서 넣어주는 입력 방향 (-1.0 ~ 1.0)
+  Vector2 _padDirection = Vector2.zero();
+
+  /// 외부(맵)에서 호출해줄 메서드
+  void setPadDirection(Vector2 dir) {
+    _padDirection = dir;
+  }
+
 
   @override
   Future<void> onLoad() async {
@@ -48,7 +53,10 @@ class Player extends RectangleComponent
   @override
   void update(double dt) {
     super.update(dt);
-    
+
+    // 1) 입력 방향 합성 (키보드 + 조이스틱)
+    final dir = Vector2.zero();
+
     // ───────────────────────────
     // 키보드 이동 (PC)
     // ───────────────────────────
@@ -63,6 +71,15 @@ class Player extends RectangleComponent
     }
     if (_moveDown) {
       position.y += moveSpeed * dt;
+    }
+
+    // 조이스틱 방향도 합쳐주기
+    dir.x += _padDirection.x;
+    dir.y += _padDirection.y;
+
+    if (dir.length2 > 0) {
+      dir.normalize();
+      position += dir * moveSpeed * dt;
     }
 
     // 화면 경계 제한은 맵에서 override하여 적용하게 남겨둔다.
@@ -89,55 +106,16 @@ class Player extends RectangleComponent
   }
 
   // ─────────────────────────────────────────
-  // 드래그 입력 (모바일 / PC 마우스)
-  // 플레이어를 손가락 위치로 XY 이동
-  // ─────────────────────────────────────────
-  @override
-  void onDragStart(DragStartEvent event) {
-    super.onDragStart(event);
-
-    _dragOffsetX = position.x - event.localPosition.x;
-    _dragOffsetY = position.y - event.localPosition.y;
-  }
-
-  @override
-  void onDragUpdate(DragUpdateEvent event) {
-    super.onDragUpdate(event);
-
-    _dragOffsetX ??= 0;
-    _dragOffsetY ??= 0;
-
-    position.x = event.localPosition.x + _dragOffsetX!;
-    position.y = event.localPosition.y + _dragOffsetY!;
-    // 화면 경계는 map 쪽에서 처리
-  }
-
-  @override
-  void onDragEnd(DragEndEvent event) {
-    super.onDragEnd(event);
-    _dragOffsetX = null;
-    _dragOffsetY = null;
-  }
-
-  @override
-  void onDragCancel(DragCancelEvent event) {
-    super.onDragCancel(event);
-    _dragOffsetX = null;
-    _dragOffsetY = null;
-  }
-
-  // ─────────────────────────────────────────
   // HP / 데미지 처리
   // ─────────────────────────────────────────
   void onHit(int damage) {
     currentHp -= damage;
-    print('[Player] 남은 HP : ${currentHp}');
+    print('[Player] 남은 HP : $currentHp');
     if (currentHp <= 0) {
       currentHp = 0;
       print('[Player] onDeath호출!!');
       onDeath();
     }
-    
   }
 
   void onDeath() {

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mygame/model/setting.dart';
 
-class SettingViewModel extends StateNotifier<Setting> {
-  SettingViewModel() : super(Setting());
+class SettingDataNotifier extends StateNotifier<Setting> {
+  SettingDataNotifier() : super(Setting());
 
   void setVolume(double value) {
     state = state.copyWith(volume: value);
@@ -15,6 +15,6 @@ class SettingViewModel extends StateNotifier<Setting> {
 }
 
 final settingProvider =
-    StateNotifierProvider<SettingViewModel, Setting>((ref) {
-  return SettingViewModel();
+    StateNotifierProvider<SettingDataNotifier, Setting>((ref) {
+  return SettingDataNotifier();
 });

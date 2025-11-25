@@ -1,10 +1,12 @@
 // lib/game/maps/map1.dart
 import 'dart:ui' as ui;
+import 'dart:ui';
 
 import 'package:flame/text.dart';  // Flame의 TextStyle
 import 'package:flame/game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
+import 'package:flutter/painting.dart';
 import '../../player/player.dart';
 import '../../enemy/enemy.dart';
 import 'package:flame_audio/flame_audio.dart';
@@ -12,7 +14,7 @@ import 'map1_pattern.dart';
 import 'package:flutter/foundation.dart';
 
 class Map1Game extends FlameGame
-    with HasCollisionDetection, HasKeyboardHandlerComponents, HasGameRef {
+    with HasCollisionDetection, HasKeyboardHandlerComponents, HasGameRef, PanDetector {
   Map1Game({required this.initialVolume});
 
   final double initialVolume;
@@ -20,6 +22,9 @@ class Map1Game extends FlameGame
 
   /// 플레이어
   late Map1Player player;
+
+  /// 조이스틱
+  late JoystickComponent joystick;   // 🔥 추가
 
   /// Map1에서 읽어드릴 패턴 컨트롤러로
   late Map1PatternController patternController;
@@ -50,6 +55,22 @@ class Map1Game extends FlameGame
     player = Map1Player(maxHp: 5)
       ..position = Vector2(size.x / 2, size.y - 80);
     add(player);
+    
+    // 🔥 조이스틱 생성 (오른쪽 아래)
+    final knobPaint = Paint()..color = const Color(0xFFFFFFFF);
+    final backgroundPaint = Paint()..color = const Color(0x55FFFFFF);
+
+    joystick = JoystickComponent(
+      knob: CircleComponent(radius: 22, paint: knobPaint),
+      background: CircleComponent(radius: 40, paint: backgroundPaint),
+      margin: const EdgeInsets.only(
+        right: 40,
+        bottom: 40,
+      ),
+    )
+    ..anchor = Anchor.bottomRight;          // 오른쪽 아래 기준
+
+    add(joystick);
 
     // 패턴 컨트롤러 생성
     patternController = Map1PatternController(this);
@@ -57,6 +78,7 @@ class Map1Game extends FlameGame
     // 초기 HP 비율 세팅
     playerHpRatio.value = 1.0;    
   }
+  
 
   @override
   void update(double dt) {
@@ -70,10 +92,31 @@ class Map1Game extends FlameGame
       );
       elapsedTime.value = current + increment;
 
+      // 🔥 조이스틱 방향을 Player로 전달
+      _updatePlayerByJoystick();
 
     // 패턴 업데이트만 해주면, 내부에서 적 스폰을 알아서 함
     patternController.update(dt);
     }
+  }
+
+  void _updatePlayerByJoystick() {
+    // 조이스틱이 없거나 아직 추가 안 됐으면 패스
+    if (!children.contains(joystick)) return;
+
+    // JoystickComponent에는 현재 입력 방향을 나타내는 delta가 있음
+    // (배경 중심 기준으로 knob 위치)
+    final delta = joystick.delta.clone();
+
+    if (delta.length < 0.1) {
+      // 입력 거의 없음
+      player.setPadDirection(Vector2.zero());
+      return;
+    }
+
+    // -1.0 ~ 1.0 범위의 방향 벡터로 정규화
+    delta.normalize();
+    player.setPadDirection(delta);
   }
 
   /// 점수 추가 로직 (적 처치, 아이템 획득 등에서 사용)

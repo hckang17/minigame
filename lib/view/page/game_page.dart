@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
 import 'package:mygame/source/widget/game_hp_bar.dart';
 import 'package:mygame/source/widget/game_scoreboard_widget.dart';
 import 'package:mygame/source/widget/game_timer_widget.dart';
-import 'package:mygame/source/widget/game_top_bar.dart';
+import 'package:mygame/source/widget/ingame_top_bar.dart';
 import 'package:mygame/source/widget/gameover_overlay.dart';
 
 /*
   실제로 게임이 작동하는 부분
 */
 
-class GamePage extends StatefulWidget {
+class GamePage extends ConsumerStatefulWidget {
   const GamePage({
     super.key,
     required this.initialVolume,
@@ -21,10 +22,10 @@ class GamePage extends StatefulWidget {
   final double initialVolume;
 
   @override
-  State<GamePage> createState() => _GamePageState();
+  ConsumerState<GamePage> createState() => _GamePageState();
 }
 
-class _GamePageState extends State<GamePage> {
+class _GamePageState extends ConsumerState<GamePage> {
   late final Map1Game game;
 
   @override
@@ -105,9 +106,6 @@ class _GamePageState extends State<GamePage> {
                       height: topBarHeight,
                       child: GameTopBar(
                         mapName: 'Map 1 - Tutorial',
-                        playerName: 'Player',
-                        gold: 0,
-                        diamonds: 0,
                         onPressedPause: () {
                           // TODO: 일시정지 로직
                           game.pauseEngine();

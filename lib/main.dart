@@ -2,6 +2,7 @@ import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:mygame/services/hive_service.dart';
 
 import 'router/app_router.dart';
 
@@ -11,7 +12,9 @@ final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 🔥 Android 오디오 포커스 무시하도록 설정
+  await HiveService.initHive(); // 🔥 여기서 박스 연 다음
+
+  // Android 오디오 포커스 무시하도록 설정
   AudioPlayer.global.setAudioContext(
     AudioContext(
       android: const AudioContextAndroid(
