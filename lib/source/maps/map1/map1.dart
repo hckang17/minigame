@@ -24,7 +24,7 @@ class Map1Game extends FlameGame
   late Map1Player player;
 
   /// 조이스틱
-  late JoystickComponent joystick;   // 🔥 추가
+  late JoystickComponent? joystick;   // 🔥 추가
 
   /// Map1에서 읽어드릴 패턴 컨트롤러로
   late Map1PatternController patternController;
@@ -56,21 +56,23 @@ class Map1Game extends FlameGame
       ..position = Vector2(size.x / 2, size.y - 80);
     add(player);
     
-    // 🔥 조이스틱 생성 (오른쪽 아래)
-    final knobPaint = Paint()..color = const Color(0xFFFFFFFF);
-    final backgroundPaint = Paint()..color = const Color(0x55FFFFFF);
+    // 🔥 조이스틱 생성 (오른쪽 아래) Mobile환경일때만 생성
+    if(!kIsWeb) {
+      final knobPaint = Paint()..color = const Color(0xFFFFFFFF);
+      final backgroundPaint = Paint()..color = const Color(0x55FFFFFF);
 
-    joystick = JoystickComponent(
-      knob: CircleComponent(radius: 22, paint: knobPaint),
-      background: CircleComponent(radius: 40, paint: backgroundPaint),
-      margin: const EdgeInsets.only(
-        right: 40,
-        bottom: 40,
-      ),
-    )
-    ..anchor = Anchor.bottomRight;          // 오른쪽 아래 기준
+      joystick = JoystickComponent(
+        knob: CircleComponent(radius: 22, paint: knobPaint),
+        background: CircleComponent(radius: 40, paint: backgroundPaint),
+        margin: const EdgeInsets.only(
+          right: 40,
+          bottom: 40,
+        ),
+      )
+      ..anchor = Anchor.bottomRight;          // 오른쪽 아래 기준
 
-    add(joystick);
+      add(joystick!);
+    }
 
     // 패턴 컨트롤러 생성
     patternController = Map1PatternController(this);
@@ -102,11 +104,14 @@ class Map1Game extends FlameGame
 
   void _updatePlayerByJoystick() {
     // 조이스틱이 없거나 아직 추가 안 됐으면 패스
-    if (!children.contains(joystick)) return;
+    if (kIsWeb || joystick == null) {
+      player.setPadDirection(Vector2.zero());
+      return;
+    }
 
     // JoystickComponent에는 현재 입력 방향을 나타내는 delta가 있음
     // (배경 중심 기준으로 knob 위치)
-    final delta = joystick.delta.clone();
+    final delta = joystick!.delta.clone();
 
     if (delta.length < 0.1) {
       // 입력 거의 없음
