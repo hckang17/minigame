@@ -11,6 +11,18 @@ final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // 🔥 Android 오디오 포커스 무시하도록 설정
+  AudioPlayer.global.setAudioContext(
+    AudioContext(
+      android: const AudioContextAndroid(
+        contentType: AndroidContentType.music,
+        usageType: AndroidUsageType.game,
+        audioFocus: AndroidAudioFocus.none, // 🔥 핵심
+        isSpeakerphoneOn: false,
+        stayAwake: false,
+      ),
+    ),
+  );
   // 🔊 BGM 시스템 초기화
   FlameAudio.bgm.initialize();
 
