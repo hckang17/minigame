@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:mygame/model/setting.dart';
+import 'package:mygame/provider/settingDataProvider.dart';
+import 'package:mygame/provider/userDataProvider.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
 import 'package:mygame/source/widget/game_hp_bar.dart';
 import 'package:mygame/source/widget/game_scoreboard_widget.dart';
@@ -16,10 +19,7 @@ import 'package:mygame/source/widget/gameover_overlay.dart';
 class GamePage extends ConsumerStatefulWidget {
   const GamePage({
     super.key,
-    required this.initialVolume,
   });
-
-  final double initialVolume;
 
   @override
   ConsumerState<GamePage> createState() => _GamePageState();
@@ -31,7 +31,14 @@ class _GamePageState extends ConsumerState<GamePage> {
   @override
   void initState() {
     super.initState();
-    game = Map1Game(initialVolume: widget.initialVolume);
+
+    final setting = ref.read(settingProvider);
+    final userData = ref.read(userDataProvider);  // ⬅️ 현재 저장된 유저 데이터
+
+    game = Map1Game(
+      setting: setting,
+      userData: userData,
+    );
   }
 
   void _goBackHome(BuildContext context) {
@@ -137,6 +144,7 @@ class _GamePageState extends ConsumerState<GamePage> {
                 GameOverOverlay(
                   elapsedTime: game.elapsedTime.value,
                   score: game.score.value,
+                  playerAbility: game.playerAbility,
                   onPressedHome: () => _goBackHome(context),
                 ),
             ],

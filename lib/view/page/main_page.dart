@@ -2,8 +2,10 @@ import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:mygame/model/skin.dart';
 
 import 'package:mygame/provider/settingDataProvider.dart';
+import 'package:mygame/provider/userDataProvider.dart';
 import 'package:mygame/source/widget/main_top_bar.dart';
 import '../../router/app_router.dart';
 import 'package:mygame/main.dart';
@@ -21,23 +23,21 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
   void initState() {
     super.initState();
 
-    // 1. 첫 진입 시 현재 설정 볼륨으로 대기실 BGM 재생
     final setting = ref.read(settingProvider);
 
     FlameAudio.bgm.stop();
     FlameAudio.bgm.play(
       'bgm/waitroom.mp3',
-      volume: setting.volume,
+      volume: setting.bgmVolume,
     );
 
-    // 2. 설정값 변경 감지해서 BGM 볼륨 반영
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.listen(settingProvider, (previous, next) {
-        if (previous == null || previous.volume != next.volume) {
+        if (previous == null || previous.bgmVolume != next.bgmVolume) {
           FlameAudio.bgm.stop();
           FlameAudio.bgm.play(
             'bgm/waitroom.mp3',
-            volume: next.volume,
+            volume: next.bgmVolume,
           );
         }
       });
@@ -62,12 +62,11 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
   @override
   void didPopNext() {
     super.didPopNext();
-    // GamePage에서 pop되어 다시 MainPage가 보일 때 호출
     final setting = ref.read(settingProvider);
     FlameAudio.bgm.stop();
     FlameAudio.bgm.play(
       'bgm/waitroom.mp3',
-      volume: setting.volume,
+      volume: setting.bgmVolume,
     );
   }
 
@@ -76,7 +75,6 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
     final setting = ref.watch(settingProvider);
 
     return Scaffold(
-      // ✅ 기존 AppBar 제거하고 커스텀 MainTopBar 사용
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(70.h),
         child: const SafeArea(
@@ -91,18 +89,46 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
           children: [
             ElevatedButton(
               onPressed: () {
-                // TODO :: 캐릭터정보, 설정정보, 유저정보 등 넘겨줘야함.
                 FlameAudio.bgm.stop();
 
                 Navigator.of(context).pushNamed(
                   AppRoutes.game,
-                  arguments: setting.volume,
+                  arguments: setting.bgmVolume,
                 );
               },
               child: const Text('Map1'),
             ),
             const SizedBox(height: 16),
-            // ❌ 임시 '설정' 버튼은 더 이상 필요 없어서 제거됨
+
+            // -----------------------------
+            // 🔥 임시 스킨 변경 버튼
+            // -----------------------------
+            ElevatedButton(
+              onPressed: () {
+                ref.read(userDataProvider.notifier)
+                    .setPlayerSkin(PlayerSkin.defaultSkin);
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('defaultSkin으로 변경!')),
+                );
+              },
+              child: const Text('default_skin'),
+            ),
+            const SizedBox(height: 8),
+
+            ElevatedButton(
+              onPressed: () {
+                final testSkin = PlayerSkin.fromId('test_skin');
+
+                ref.read(userDataProvider.notifier)
+                    .setPlayerSkin(testSkin);
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('test_skin으로 변경!')),
+                );
+              },
+              child: const Text('test_skin'),
+            ),
           ],
         ),
       ),

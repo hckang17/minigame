@@ -10,8 +10,11 @@ class SettingPage extends ConsumerWidget {
     final setting = ref.watch(settingProvider);
     final viewModel = ref.read(settingProvider.notifier);
 
-    final volume = setting.volume;
-    print("[SettingPage] 현재 볼륨 : $volume");
+    final bgmVolume = setting.bgmVolume;
+    final sfxVolume = setting.sfxVolume;
+
+    print("[SettingPage] 현재 BGM 볼륨 : $bgmVolume");
+    print("[SettingPage] 현재 SFX 볼륨 : $sfxVolume");
 
     return Scaffold(
       appBar: AppBar(
@@ -21,35 +24,76 @@ class SettingPage extends ConsumerWidget {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
+            // ───────── BGM 볼륨 ─────────
             Row(
               children: [
-                const Text('볼륨'),
+                const Text('BGM'),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Slider(
-                    value: volume,
+                    value: bgmVolume,
                     min: 0.0,
                     max: 1.0,
                     divisions: 10,
-                    label: volume.toStringAsFixed(1),
+                    label: bgmVolume.toStringAsFixed(1),
                     onChanged: (value) {
-                      viewModel.setVolume(value);
+                      viewModel.setBgmVolume(value);
                     },
                   ),
                 ),
                 SizedBox(
                   width: 40,
                   child: Text(
-                    (volume * 100).round().toString(),
+                    (bgmVolume * 100).round().toString(),
                     textAlign: TextAlign.right,
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '배경음 볼륨: ${(bgmVolume * 100).round()}%',
+                style: const TextStyle(fontSize: 14),
+              ),
+            ),
+
             const SizedBox(height: 24),
-            Text(
-              '현재 볼륨: ${(volume * 100).round()}%',
-              style: const TextStyle(fontSize: 16),
+
+            // ───────── SFX 볼륨 ─────────
+            Row(
+              children: [
+                const Text('SFX'),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Slider(
+                    value: sfxVolume,
+                    min: 0.0,
+                    max: 1.0,
+                    divisions: 10,
+                    label: sfxVolume.toStringAsFixed(1),
+                    onChanged: (value) {
+                      viewModel.setSfxVolume(value);
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 40,
+                  child: Text(
+                    (sfxVolume * 100).round().toString(),
+                    textAlign: TextAlign.right,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '효과음 볼륨: ${(sfxVolume * 100).round()}%',
+                style: const TextStyle(fontSize: 14),
+              ),
             ),
           ],
         ),

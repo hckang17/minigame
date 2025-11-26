@@ -1,32 +1,61 @@
-// lib/game/core/player.dart
 import 'dart:ui';
 
 import 'package:flame/components.dart';
 import 'package:flame/collisions.dart';
-import 'package:flame/events.dart';
 import 'package:flutter/services.dart';
+import 'package:flame/flame.dart';
+import 'package:mygame/model/character_ability.dart';
+import 'package:mygame/model/skin.dart';
+import 'package:mygame/model/skin_ability.dart';
 
-class Player extends RectangleComponent
+class Player extends CircleComponent
     with KeyboardHandler, CollisionCallbacks {
   Player({
-    this.maxHp = 3,
-    Vector2? size,
+    PlayerAbility? baseAbility,
+    required PlayerSkin playerSkin,
+    double radius = 5.0,  // 실제 Enemy HitPoint는 작게 만들자.
     Anchor anchor = Anchor.center,
-  }) : super(
-          size: size ?? Vector2(20, 20),
+  })  : _baseAbility = baseAbility ?? const PlayerAbility(),
+        _skin = playerSkin,
+        super(
+          radius: radius,
           anchor: anchor,
         ) {
-    currentHp = maxHp;
+    
+    // 최종 능력치 계산 (기본 + 스킨 보너스)
+    final SkinAbility skinAbility = _skin.skinAbility;
+
+    _ability = _baseAbility.addBonus(
+      maxHpBonus: skinAbility.maxHpBonus,
+      moveSpeedBonus: skinAbility.moveSpeedBonus,
+      goldBonusRateBonus: skinAbility.goldBonusRateBonus,
+      expBonusRateBonus: skinAbility.expBonusRateBonus,
+      goldBonusBonus: skinAbility.goldBonus,
+      expBonusBonus: skinAbility.expBonus,
+    );
+
+    currentHp = _ability.maxHp;
   }
 
-  /// 최대 체력
-  final int maxHp;
+  /// 기본 능력치 (레벨, 캐릭터 타입 등)
+  final PlayerAbility _baseAbility;
+
+  /// 플레이어 스킨
+  final PlayerSkin _skin;
+  PlayerSkin get skin => _skin;
+
+  /// 실제로 게임에서 사용되는 최종 능력치
+  late final PlayerAbility _ability;
+
+  PlayerAbility get ability => _ability;
+
+  int get maxHp => _ability.maxHp;
+  double get moveSpeed => _ability.moveSpeed;
+  double get goldBonusRate => _ability.goldBonusRate;
+  double get expBonusRate => _ability.expBonusRate;
 
   /// 현재 체력
   late int currentHp;
-
-  /// 이동 속도 (px/sec)
-  double moveSpeed = 260;
 
   // ── PC용 키 입력 상태 ──
   bool _moveLeft = false;
@@ -34,60 +63,51 @@ class Player extends RectangleComponent
   bool _moveUp = false;
   bool _moveDown = false;
 
-  // 🔥 조이스틱/패드에서 넣어주는 입력 방향 (-1.0 ~ 1.0)
+  // ── 조작패드/조이스틱에서 넣어줄 방향 ──
   Vector2 _padDirection = Vector2.zero();
 
-  /// 외부(맵)에서 호출해줄 메서드
+  /// 🔥 스킨에 의해 실제로 화면에 그려질 스프라이트 컴포넌트
+  SpriteComponent? _spriteComponent;
+
+  /// 조이스틱에서 방향을 넣어줄 때 사용
   void setPadDirection(Vector2 dir) {
     _padDirection = dir;
   }
 
-
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    paint = Paint()..color = const Color(0xFF00FFAA); // 기본 색
-    add(RectangleHitbox());
+
+    // 코어(심장) 색상
+    paint = Paint()..color = const Color(0xFF00FFAA);
+
+    // ✅ 스킨 스프라이트 로딩
+    await _loadSkinSprite();
+
+    // 원형 충돌 판정
+    add(CircleHitbox());
   }
 
   @override
   void update(double dt) {
     super.update(dt);
 
-    // 1) 입력 방향 합성 (키보드 + 조이스틱)
     final dir = Vector2.zero();
 
-    // ───────────────────────────
-    // 키보드 이동 (PC)
-    // ───────────────────────────
-    if (_moveLeft) {
-      position.x -= moveSpeed * dt;
-    }
-    if (_moveRight) {
-      position.x += moveSpeed * dt;
-    }
-    if (_moveUp) {
-      position.y -= moveSpeed * dt;
-    }
-    if (_moveDown) {
-      position.y += moveSpeed * dt;
-    }
+    if (_moveLeft) dir.x -= 1;
+    if (_moveRight) dir.x += 1;
+    if (_moveUp) dir.y -= 1;
+    if (_moveDown) dir.y += 1;
 
-    // 조이스틱 방향도 합쳐주기
     dir.x += _padDirection.x;
     dir.y += _padDirection.y;
 
     if (dir.length2 > 0) {
       dir.normalize();
-      position += dir * moveSpeed * dt;
+      position += dir * moveSpeed * dt; // ← ability에서 가져옴
     }
-
-    // 화면 경계 제한은 맵에서 override하여 적용하게 남겨둔다.
   }
 
-  // ─────────────────────────────────────────
-  // PC 키보드 입력 처리
-  // ─────────────────────────────────────────
   @override
   bool onKeyEvent(KeyEvent event, Set<LogicalKeyboardKey> keysPressed) {
     _moveLeft = keysPressed.contains(LogicalKeyboardKey.arrowLeft) ||
@@ -104,6 +124,30 @@ class Player extends RectangleComponent
 
     return true;
   }
+  /// 스킨 정보(_skin.spritePath)를 이용해 SpriteComponent를 로딩해서
+  /// Player의 자식으로 붙인다.
+  Future<void> _loadSkinSprite() async {
+    try {
+      // Flame의 전역 이미지 캐시에서 spritePath 이미지를 로드
+      final image = await Flame.images.load(_skin.spritePath);
+
+      _spriteComponent = SpriteComponent()
+        ..sprite = Sprite(image)
+        ..anchor = Anchor.center // Player의 중심 기준
+        ..position = Vector2.zero();
+
+      // 🔧 사이즈 조절하고 싶으면 여기서 scale/size 설정하면 됨.
+      // 예) 원래 이미지보다 절반 크기로:
+      _spriteComponent!.scale = Vector2.all(0.5);
+
+      add(_spriteComponent!);
+    } catch (e) {
+      // 이미지 로딩 실패 시 디버깅용 로그 및 임시 색상 표시
+      // (원형 코어를 다시 보이게 하고 싶다면 색을 입혀도 됨)
+      print('[Player] 스킨 스프라이트 로딩 실패: $e');
+      paint = Paint()..color = const Color(0xFF00FFAA);
+    }
+  }
 
   // ─────────────────────────────────────────
   // HP / 데미지 처리
@@ -119,7 +163,6 @@ class Player extends RectangleComponent
   }
 
   void onDeath() {
-    // 기본 Player는 죽어도 아무것도 하지 않음
-    // Map1Player, Map2Player 등에서 override해서 사용한다.
+    // Map1Player, Map2Player 등에서 override
   }
 }

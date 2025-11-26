@@ -32,9 +32,7 @@ class AppRouter {
       case AppRoutes.game:
         final volumeArg = settings.arguments as double?;
         return MaterialPageRoute(
-          builder: (_) => GamePage(
-            initialVolume: volumeArg ?? 0.5,
-          ),
+          builder: (_) => GamePage(),
           settings: settings,
         );
       default:

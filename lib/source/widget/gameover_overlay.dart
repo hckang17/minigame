@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import 'package:mygame/model/character_ability.dart';
 import 'package:mygame/provider/userDataProvider.dart';
 
 class GameOverOverlay extends ConsumerStatefulWidget {
@@ -10,11 +12,13 @@ class GameOverOverlay extends ConsumerStatefulWidget {
     super.key,
     required this.elapsedTime,
     required this.score,
+    required this.playerAbility,
     required this.onPressedHome,
   });
 
   final Duration elapsedTime;
   final int score;
+  final PlayerAbility playerAbility;
   final VoidCallback onPressedHome;
 
   @override
@@ -27,6 +31,10 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
   int _rewardGold = 0;
   int _rewardExp = 0;
 
+  /// 능력치 때문에 추가로 더/덜 받은 양
+  int _bonusGold = 0;
+  int _bonusExp = 0;
+
   String _formatDuration(Duration d) {
     final totalMs = d.inMilliseconds;
     final minutes = (totalMs ~/ 60000).toString().padLeft(2, '0');
@@ -35,15 +43,32 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     return '$minutes:$seconds:$millis';
   }
 
-  // TODO :: 게임보상 공식 정하기
-  int _calculateGoldReward(Duration elapsed) {
+  // ───────── 기본 보상 공식 ─────────
+  int _calculateBaseGold(Duration elapsed) {
     final seconds = elapsed.inSeconds;
     return seconds * 100; // 1초당 100골드
   }
 
-  int _calculateExpReward(Duration elapsed) {
+  int _calculateBaseExp(Duration elapsed) {
     final seconds = elapsed.inSeconds;
     return seconds * 10; // 1초당 10exp
+  }
+
+  // ───────── 능력치 보정 적용 ─────────
+  // 최종골드 = ( (기본골드 + goldBonus) * (1 + goldBonusRate) ).toInt()
+  int _applyGoldBonus(int baseGold, PlayerAbility ability) {
+    final withFlat = baseGold + ability.goldBonus;
+    final withRate = withFlat * (1.0 + ability.goldBonusRate);
+    final result = withRate.toInt();
+    return result < 0 ? 0 : result; // 음수 방지
+  }
+
+  // 최종EXP = ( (기본EXP + expBonus) * (1 + expBonusRate) ).toInt()
+  int _applyExpBonus(int baseExp, PlayerAbility ability) {
+    final withFlat = baseExp + ability.expBonus;
+    final withRate = withFlat * (1.0 + ability.expBonusRate);
+    final result = withRate.toInt();
+    return result < 0 ? 0 : result;
   }
 
   @override
@@ -54,13 +79,19 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_rewardGiven) return;
 
-      final rewardGold =
-          _calculateGoldReward(widget.elapsedTime);
-      final rewardExp =
-          _calculateExpReward(widget.elapsedTime);
+      final baseGold = _calculateBaseGold(widget.elapsedTime);
+      final baseExp = _calculateBaseExp(widget.elapsedTime);
+
+      final ability = widget.playerAbility;
+
+      final rewardGold = _applyGoldBonus(baseGold, ability);
+      final rewardExp = _applyExpBonus(baseExp, ability);
 
       _rewardGold = rewardGold;
       _rewardExp = rewardExp;
+
+      _bonusGold = rewardGold - baseGold;
+      _bonusExp = rewardExp - baseExp;
 
       final userNotifier = ref.read(userDataProvider.notifier);
       userNotifier.addGold(rewardGold);
@@ -68,9 +99,12 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
 
       _rewardGiven = true;
 
-      print('[GameOverOverlay] 보상 지급 - Gold: $rewardGold, Exp: $rewardExp');
+      print(
+        '[GameOverOverlay] 보상 지급 → '
+        'BaseGold: $baseGold, FinalGold: $rewardGold (bonus: $_bonusGold), '
+        'BaseExp: $baseExp, FinalExp: $rewardExp (bonus: $_bonusExp)',
+      );
 
-      // 보상 수치가 화면에 바로 반영되도록 setState
       setState(() {});
     });
   }
@@ -143,18 +177,20 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
 
             SizedBox(height: 16.h),
 
-            // 🔥 보상 표시 UI: GOLD + %d      EXP + %d
+            // 🔥 보상 표시 UI: GOLD +최종값 (+보너스), EXP +최종값 (+보너스)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _RewardText(
                   label: 'GOLD',
                   value: _rewardGold,
+                  bonus: _bonusGold,
                   color: Colors.amber[800] ?? Colors.amber,
                 ),
                 _RewardText(
                   label: 'EXP',
                   value: _rewardExp,
+                  bonus: _bonusExp,
                   color: Colors.blueAccent,
                 ),
               ],
@@ -194,10 +230,12 @@ class _RewardText extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    this.bonus = 0,
   });
 
   final String label;
   final int value;
+  final int bonus;
   final Color color;
 
   @override
@@ -220,6 +258,17 @@ class _RewardText extends StatelessWidget {
             color: color,
           ),
         ),
+        if (bonus != 0) ...[
+          SizedBox(width: 4.w),
+          Text(
+            bonus > 0 ? '(+${bonus})' : '(${bonus})',
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w500,
+              color: bonus > 0 ? Colors.green : Colors.redAccent,
+            ),
+          ),
+        ],
       ],
     );
   }

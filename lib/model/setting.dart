@@ -1,45 +1,47 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-// class SettingState {
-//   final double volume; // 0.0 ~ 1.0
-
-//   const SettingState({
-//     this.volume = 0.5,
-//   });
-
-//   SettingState copyWith({double? volume}) {
-//     return SettingState(
-//       volume: volume ?? this.volume,
-//     );
-//   }
-// }
-
-// class SettingViewModel extends StateNotifier<SettingState> {
-//   SettingViewModel() : super(const SettingState());
-
-//   void setVolume(double value) {
-//     state = state.copyWith(volume: value);
-//   }
-// }
-
-// /// 앱 전체에서 사용할 Setting Provider
-// final settingProvider =
-//     StateNotifierProvider<SettingViewModel, SettingState>((ref) {
-//   return SettingViewModel();
-// });
-
 class Setting {
-  final double volume;
+  final double bgmVolume; // BGM 볼륨 (0.0 ~ 1.0)
+  final double sfxVolume; // 효과음(SFX) 볼륨 (0.0 ~ 1.0)
 
-  Setting({
-    this.volume = 0.5,
+  const Setting({
+    this.bgmVolume = 0.5,
+    this.sfxVolume = 0.5,
   });
 
   Setting copyWith({
-    double? volume,
+    double? bgmVolume,
+    double? sfxVolume,
   }) {
     return Setting(
-      volume: volume ?? this.volume,
+      bgmVolume: bgmVolume ?? this.bgmVolume,
+      sfxVolume: sfxVolume ?? this.sfxVolume,
     );
+  }
+
+  // 🔥 Hive 저장용 직렬화
+  Map<String, dynamic> toJson() {
+    return {
+      'bgmVolume': bgmVolume,
+      'sfxVolume': sfxVolume,
+    };
+  }
+
+  // 🔥 Hive 로드용 역직렬화
+  factory Setting.fromJson(Map<String, dynamic> json) {
+    double _toDouble(dynamic v, double defaultValue) {
+      if (v == null) return defaultValue;
+      if (v is double) return v;
+      if (v is num) return v.toDouble();
+      return defaultValue;
+    }
+
+    return Setting(
+      bgmVolume: _toDouble(json['bgmVolume'], 0.5),
+      sfxVolume: _toDouble(json['sfxVolume'], 0.5),
+    );
+  }
+
+  @override
+  String toString() {
+    return 'Setting(bgmVolume: $bgmVolume, sfxVolume: $sfxVolume)';
   }
 }

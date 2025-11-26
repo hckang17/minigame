@@ -1,6 +1,7 @@
 // lib/provider/user_data_provider.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mygame/model/skin.dart';
 import 'package:mygame/model/user_data.dart';
 import 'package:mygame/services/hive_service.dart';
 
@@ -41,6 +42,17 @@ class UserDataNotifier extends StateNotifier<UserData> {
   }
 
   // ─────────────── setter (변동 시마다 Hive에 저장) ───────────────
+
+  /// 플레이어 스킨 변경
+  void setPlayerSkin(PlayerSkin skin) {
+    state = state.copyWith(
+      equipments: state.equipments.copyWith(
+        playerSkin: skin,
+      ),
+    );
+    _saveToHive();
+    print("[userDataProvider] PlayerSkin 변경: ${skin.id}");
+  }
 
   // 닉네임 변경
   void setNickname(String nickname) {
@@ -103,4 +115,6 @@ class UserDataNotifier extends StateNotifier<UserData> {
   int get gold => state.gold;
   int get diamonds => state.diamonds;
   int get exp => state.exp;
+  Equipments get equipments => state.equipments;
+  PlayerSkin get equippedPlayerSkin => state.equipments.playerSkin;
 }

@@ -7,6 +7,11 @@ import 'package:flame/game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flutter/painting.dart';
+import 'package:mygame/model/character_ability.dart';
+import 'package:mygame/model/setting.dart';
+import 'package:mygame/model/skin.dart';
+import 'package:mygame/model/skin_ability.dart';
+import 'package:mygame/model/user_data.dart';
 import '../../player/player.dart';
 import '../../enemy/enemy.dart';
 import 'package:flame_audio/flame_audio.dart';
@@ -15,13 +20,22 @@ import 'package:flutter/foundation.dart';
 
 class Map1Game extends FlameGame
     with HasCollisionDetection, HasKeyboardHandlerComponents, HasGameRef, PanDetector {
-  Map1Game({required this.initialVolume});
+  Map1Game({
+    required this.setting,
+    required this.userData,
+  });
 
-  final double initialVolume;
-  late double volume;
+  final Setting setting;
+  final UserData userData;
+  
+  // ───────── Map1 Setting변수 
+  late double bgmVolume;    // bgm 볼륨
+  late double sfxVolume;    // 효과음 볼륨
+  bool isGameOver = false;  // 게임이 진행중인지 아닌지 체크하는 변수
 
   /// 플레이어
   late Map1Player player;
+  late final PlayerAbility playerAbility;
 
   /// 조이스틱
   late JoystickComponent? joystick;   // 🔥 추가
@@ -29,7 +43,7 @@ class Map1Game extends FlameGame
   /// Map1에서 읽어드릴 패턴 컨트롤러로
   late Map1PatternController patternController;
 
-  bool isGameOver = false;
+
 
   /// 👇 게임 전체에서 공유할 공식 타이머 & 점수
   final ValueNotifier<Duration> elapsedTime = ValueNotifier(Duration.zero);
@@ -42,19 +56,29 @@ class Map1Game extends FlameGame
   final ValueNotifier<bool> isGameOverNotifier = ValueNotifier(false);
 
 
+
+
   /// 🚩 Map1이 로딩될 때 진행되는 것
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    volume = initialVolume;
+    bgmVolume = setting.bgmVolume;
+    sfxVolume = setting.sfxVolume;
 
     FlameAudio.bgm.stop();
-    await FlameAudio.bgm.play('bgm/bgm_1.mp3', volume: volume);
+    await FlameAudio.bgm.play('bgm/bgm_1.mp3', volume: bgmVolume);
+
+    final equippedSkin = userData.equipments.playerSkin;
 
     // 플레이어 생성
-    player = Map1Player(maxHp: 5)
+    player = Map1Player(
+      skin: equippedSkin,
+    )
       ..position = Vector2(size.x / 2, size.y - 80);
     add(player);
+
+    // 플레이어 능력치는 맵에도 저장
+    playerAbility = player.ability;
     
     // 🔥 조이스틱 생성 (오른쪽 아래) Mobile환경일때만 생성
     if(!kIsWeb) {
@@ -155,7 +179,7 @@ class Map1Game extends FlameGame
 
     // 🔊 게임오버 효과음 1회 재생
     // 경로는 프로젝트에 맞게 조정해줘 (예: 'bgm/gameover.mp3' or 'effects/gameover.mp3')
-    FlameAudio.play('effects/timeout.mp3', volume: volume);
+    FlameAudio.play('effects/timeout.mp3', volume: sfxVolume);
 
     print('게임오버');
   }
@@ -165,7 +189,16 @@ class Map1Game extends FlameGame
 // Map1 전용 플레이어: 화면 클램프 + onDeath 처리 override
 // ─────────────────────────────────────────
 class Map1Player extends Player with HasGameRef<Map1Game> {
-  Map1Player({super.maxHp});
+  Map1Player({
+      required PlayerSkin skin,
+    })
+      : super(
+          baseAbility: const PlayerAbility(
+            maxHp: 10,
+            moveSpeed: 260,
+          ),
+          playerSkin: skin,
+        );
 
   @override
   void update(double dt) {
@@ -251,7 +284,7 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
       other.onHit(attackPower);
 
       // 2) 효과음 재생
-      crash_effect.start(volume: gameRef.volume);
+      crash_effect.start(volume: gameRef.sfxVolume);
 
       // 3) 충돌 위치에 데미지 텍스트 추가
       // intersectionPoints가 비어있을 수도 있으니 fallback으로 플레이어 위치 사용
