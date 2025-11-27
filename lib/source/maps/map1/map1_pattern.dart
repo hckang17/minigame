@@ -1,6 +1,11 @@
 import 'dart:math';
 import 'package:flame/components.dart';
+import 'package:mygame/source/maps/map1/map1_enemy/candy_e1.dart';
+import 'package:mygame/source/maps/map1/map1_enemy/candy_e2.dart';
+import 'package:mygame/source/maps/map1/map1_enemy/cookie_e1.dart';
 import 'map1.dart';
+
+
 
 class Map1PatternController {
   Map1PatternController(this.game);
@@ -41,7 +46,7 @@ class Map1PatternController {
   double _basicTimer = 0;
   void _basicRandomSpawn(double dt) {
     _basicTimer += dt;
-    if (_basicTimer >= 0.8) {
+    if (_basicTimer >= 0.2) {
       _basicTimer = 0;
       final x = _random.nextDouble() * game.size.x;
       _spawnEnemy(Vector2(x, -30));
@@ -83,6 +88,20 @@ class Map1PatternController {
   // Enemy 추가
   // -------------------------------
   void _spawnEnemy(Vector2 pos) {
-    game.add(Map1Enemy(initialPosition: pos));
+    // 0: CandyE1, 1: CandyE2, 2: CookieE1
+    final type = _random.nextInt(3);
+
+    switch (type) {
+      case 0:
+        game.add(CandyE1Enemy(initialPosition: pos, attackPower: 1));
+        break;
+      case 1:
+        game.add(CandyE2Enemy(initialPosition: pos, attackPower: 2));
+        break;
+      case 2:
+      default:
+        game.add(CookieE1Enemy(initialPosition: pos, attackPower: 3, size: Vector2(80, 80)));
+        break;
+    }
   }
 }

@@ -74,6 +74,9 @@ flutter:
   # assets:
     - assets/images/player_skin/default_skin/right_direction.png
     - assets/images/player_skin/default_skin/left_direction.png
+    - assets/images/enemy_skin/candy/candy_e1.png
+    - assets/images/enemy_skin/candy/candy_e2.png
+    - assets/images/enemy_skin/cookie/cookie_e1.png
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

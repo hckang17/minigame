@@ -1,0 +1,21 @@
+import 'package:flame/components.dart';
+import 'package:mygame/source/enemy/enemy.dart';
+import 'package:mygame/source/maps/map1/map1.dart';
+
+/// 🍬 Candy Enemy 02
+/// - 스킨: enemy_skin/candy/candy_e2.png
+/// - 히트박스: 원형
+class CandyE2Enemy extends Map1Enemy {
+  CandyE2Enemy({
+    required Vector2 initialPosition,
+    int attackPower = 2,
+    Vector2? size,
+  }) : super(
+          initialPosition: initialPosition,
+          attackPower: attackPower,
+          spritePath: 'enemy_skin/candy/candy_e2.png',
+          hitboxShape: EnemyHitboxShape.circle,
+          size: size ?? Vector2.all(32),
+          velocity: Vector2(60, 150), // 살짝 오른쪽으로 기울어진 낙하
+        );
+}

@@ -43,8 +43,6 @@ class Map1Game extends FlameGame
   /// Map1에서 읽어드릴 패턴 컨트롤러로
   late Map1PatternController patternController;
 
-
-
   /// 👇 게임 전체에서 공유할 공식 타이머 & 점수
   final ValueNotifier<Duration> elapsedTime = ValueNotifier(Duration.zero);
   final ValueNotifier<int> score = ValueNotifier(0);
@@ -54,8 +52,6 @@ class Map1Game extends FlameGame
 
   /// Flutter 쪽에서 구독할 GameOver 상태
   final ValueNotifier<bool> isGameOverNotifier = ValueNotifier(false);
-
-
 
 
   /// 🚩 Map1이 로딩될 때 진행되는 것
@@ -240,12 +236,20 @@ class Map1Player extends Player with HasGameRef<Map1Game> {
 // Map1 전용 Enemy: 아래로 떨어지다가 화면 밖이면 제거
 // ─────────────────────────────────────────
 class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
-  Map1Enemy({required Vector2 initialPosition})
-      : super(
+  Map1Enemy({
+    required Vector2 initialPosition,
+    int attackPower = 1,
+    String? spritePath,                             // ✅ 스프라이트 경로
+    EnemyHitboxShape hitboxShape = EnemyHitboxShape.circle, // ✅ 히트박스 형태
+    Vector2? size,                                  // 필요하면 사이즈도
+    Vector2? velocity,                              // 필요하면 속도도
+  }) : super(
           position: initialPosition,
-          speedY: 170,
-          speedX: 0,
-          attackPower: 1,
+          attackPower: attackPower,
+          spritePath: spritePath,                   // ✅ Enemy로 전달
+          hitboxShape: hitboxShape,                 // ✅ Enemy로 전달
+          size: size,
+          velocity: velocity,
         );
   
   late AudioPool crash_effect;
@@ -298,10 +302,10 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
           text: 'HP - $attackPower',   // 🔥 데미지 값 반영
         ),
       );
-    }
 
-    // 4) 적은 충돌 후 제거
-    removeFromParent();
+      // 4) 적은 충돌 후 제거
+      removeFromParent();
+    }
   }
 }
 

@@ -1,61 +1,141 @@
-// lib/game/core/enemy.dart
 import 'dart:ui';
 
 import 'package:flame/components.dart';
 import 'package:flame/collisions.dart';
+import 'package:flame/flame.dart';
 import 'package:mygame/source/player/player.dart';
 
-class Enemy extends RectangleComponent with CollisionCallbacks {
+enum EnemyHitboxShape {
+  circle,
+  rectangle,
+}
+
+/// 공통 Enemy 베이스
+/// - spritePath 기반으로 스프라이트 자동 로드
+/// - animation 또는 spritePath 둘 중 하나만 쓰면 됨
+/// - 기본 도형 Enemy도 가능
+class Enemy extends PositionComponent with CollisionCallbacks {
   Enemy({
     this.attackPower = 1,
-    this.speedY = 150,
-    this.speedX = 0,
     Vector2? position,
     Vector2? size,
-    Anchor anchor = Anchor.center,
-  }) : super(
+    Anchor anchor = Anchor.center,   // 👈 Enemy는 center 기준
+    Vector2? velocity,
+    this.animation,
+    this.spritePath,
+    this.hitboxShape = EnemyHitboxShape.circle,
+  })  : velocity = velocity ?? Vector2(0, 150),
+        super(
           position: position ?? Vector2.zero(),
           size: size ?? Vector2(30, 30),
           anchor: anchor,
         );
 
-  /// 플레이어와 충돌했을 때 줄 데미지
   int attackPower;
+  Vector2 velocity;
 
-  /// 기본 세로(아래) 이동 속도 (px/sec)
-  double speedY;
-  double speedX;
+  /// 스프라이트/애니메이션
+  final SpriteAnimation? animation;
+  final String? spritePath;
+
+  final EnemyHitboxShape hitboxShape;
+
+  PositionComponent? _visualBody;
 
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    paint = Paint()..color = const Color(0xFFFF5555); // 기본 색
-    add(RectangleHitbox());
+
+    // 1) 애니메이션 스킨
+    if (animation != null) {
+      final animComp = SpriteAnimationComponent(
+        animation: animation!,
+        size: size,
+      )
+        ..anchor = Anchor.center
+        ..position = Vector2.zero();     // 👈 Enemy 중심에 배치
+
+      _visualBody = animComp;
+      add(animComp);
+
+      _addHitboxByShape();
+      return;
+    }
+
+    // 2) spritePath → 이미지 로드
+    if (spritePath != null) {
+      final image = await Flame.images.load(spritePath!);
+      final sprite = Sprite(image);
+
+      final spriteComp = SpriteComponent(
+        sprite: sprite,
+        size: size,
+      )
+        ..anchor = Anchor.center
+        ..position = Vector2.zero();     // 👈 Enemy 중심에 배치
+
+      _visualBody = spriteComp;
+      add(spriteComp);
+
+      _addHitboxByShape();
+      return;
+    }
+
+    // 3) 스킨 없는 기본 Enemy (원형)
+    final radius = size.x / 2;
+    final circle = CircleComponent(
+      radius: radius,
+      paint: Paint()..color = const Color(0xFFFF5555),
+    )
+      ..anchor = Anchor.center
+      ..position = Vector2.zero();       // 👈 Enemy 중심에 배치
+
+    _visualBody = circle;
+    add(circle);
+
+    final hitbox = CircleHitbox(radius: radius)
+      ..anchor = Anchor.center
+      ..position = Vector2.zero();
+      // ..renderShape = true;              // 디버깅용(원치 않으면 지워도 됨)
+    add(hitbox);
+  }
+
+  void _addHitboxByShape() {
+    ShapeHitbox hitbox;
+
+    switch (hitboxShape) {
+      case EnemyHitboxShape.circle:
+        hitbox = CircleHitbox(radius: size.x / 2);
+        break;
+
+      case EnemyHitboxShape.rectangle:
+        hitbox = RectangleHitbox();
+        break;
+    }
+
+    hitbox
+      ..anchor = Anchor.center
+      ..position = Vector2.zero();   // 👈 Enemy 중심과 딱 겹치게
+      // ..renderShape = true;         // 디버그용 (나중에 끄고 싶으면 false 또는 삭제)
+
+    add(hitbox);
   }
 
   @override
   void update(double dt) {
     super.update(dt);
-
-    // 기본 구현: 아래로 직선 이동
-    position.y += speedY * dt;
-
-    // 화면 밖 제거 등은 기본 enemy에서는 하지 않고,
-    // 각 map에서 Enemy를 상속한 클래스에서 처리해도 된다.
+    position += velocity * dt;
   }
 
-  /// Player와 충돌했을 때 기본 동작
   @override
   void onCollisionStart(
       Set<Vector2> intersectionPoints, PositionComponent other) {
     super.onCollisionStart(intersectionPoints, other);
 
+    // Enemy 베이스에서는 데미지 처리 안 하고,
+    // 맵 전용 Enemy(Map1Enemy 등)에서 처리하는 구조로 가도 됨
     // if (other is Player) {
     //   other.onHit(attackPower);
-    //   print('[enemy] 충돌!');
-    //   print('[enemy] Player의 남은 HP : ${other.currentHp}');
-    //   // 기본 구현에서는 여기까지만 하고,
-    //   // 각 맵에서 Enemy를 상속해서 추가 행동(자폭, 이펙트 등)을 정의할 수 있다.
     // }
   }
 }

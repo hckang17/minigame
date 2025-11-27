@@ -79,13 +79,27 @@ class Player extends CircleComponent
     await super.onLoad();
 
     // 코어(심장) 색상
-    paint = Paint()..color = const Color(0xFF00FFAA);
+    // paint = Paint()..color = const Color(0xFF00FFAA);
 
     // ✅ 스킨 스프라이트 로딩
     await _loadSkinSprite();
 
     // 원형 충돌 판정
     add(CircleHitbox());
+
+  // 3) 시각적으로 보이는 히트 서클 (스킨 위에 표시)
+    final hitVisual = CircleComponent(
+      radius: radius,              // Player의 radius와 동일
+      paint: Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const Color(0xFFFF00FF), // 눈에 띄는 색
+    )
+      ..anchor = Anchor.center
+      ..position = Vector2.zero()
+      ..priority = 1;              // 👈 스킨보다 위에 그리기
+
+    add(hitVisual);
   }
 
   @override
@@ -134,7 +148,8 @@ class Player extends CircleComponent
       _spriteComponent = SpriteComponent()
         ..sprite = Sprite(image)
         ..anchor = Anchor.center // Player의 중심 기준
-        ..position = Vector2.zero();
+        ..position = Vector2.zero()
+        ..priority = 0; // Priority 0 <- HitBox가 위에 올라오도록.
 
       // 🔧 사이즈 조절하고 싶으면 여기서 scale/size 설정하면 됨.
       // 예) 원래 이미지보다 절반 크기로:

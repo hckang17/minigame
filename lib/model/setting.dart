@@ -1,19 +1,23 @@
 class Setting {
   final double bgmVolume; // BGM 볼륨 (0.0 ~ 1.0)
   final double sfxVolume; // 효과음(SFX) 볼륨 (0.0 ~ 1.0)
+  final bool isDebugMode;
 
   const Setting({
     this.bgmVolume = 0.5,
     this.sfxVolume = 0.5,
+    this.isDebugMode = false,
   });
 
   Setting copyWith({
     double? bgmVolume,
     double? sfxVolume,
+    bool? isDebugMode,
   }) {
     return Setting(
       bgmVolume: bgmVolume ?? this.bgmVolume,
       sfxVolume: sfxVolume ?? this.sfxVolume,
+      isDebugMode: isDebugMode ?? false,
     );
   }
 
