@@ -46,9 +46,6 @@ class Map1Game extends BaseStageGame
   final Setting setting;
   final UserData userData;
   static const String mapCode = "map1";
-  
-  @override
-  String get mapName => "Map1_Tutorial";  /// Map1 게임이름.
 
   // ───────── Map1 Setting변수 
   late double bgmVolume;    // bgm 볼륨
@@ -71,6 +68,10 @@ class Map1Game extends BaseStageGame
 
   /// 플레이어 HP 비율 (0.0 ~ 1.0)
   final ValueNotifier<double> playerHpRatio = ValueNotifier(1.0);
+
+  /// 🔥 HP 숫자 노출용
+  final ValueNotifier<int> playerCurrentHp = ValueNotifier(0);
+  final ValueNotifier<int> playerMaxHp = ValueNotifier(0);
 
   /// Flutter 쪽에서 구독할 GameOver 상태
   final ValueNotifier<bool> isGameOverNotifier = ValueNotifier(false);
@@ -97,6 +98,11 @@ class Map1Game extends BaseStageGame
 
     // 플레이어 능력치는 맵에도 저장
     playerAbility = player.ability;
+
+    updatePlayerHpRatio(
+      currentHp: player.currentHp,
+      maxHp: player.maxHp,
+    );
     
     // 조이스틱 생성 (오른쪽 아래) Mobile환경일때만 생성
     if(!kIsWeb) {
@@ -183,6 +189,10 @@ class Map1Game extends BaseStageGame
       playerHpRatio.value =
           (currentHp / maxHp).clamp(0.0, 1.0);
     }
+
+    // 🔥 숫자도 같이 업데이트
+    playerCurrentHp.value = currentHp;
+    playerMaxHp.value = maxHp;
   }
 
   void onPlayerDead() {

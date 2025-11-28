@@ -18,7 +18,7 @@ class RuleOverlay extends StatelessWidget {
           alignment: Alignment.bottomCenter,
           child: Padding(
             padding: EdgeInsets.only(
-              bottom: 40.h,   // 하단 여백 조절 (필요 시 수정 가능)
+              bottom: 50.h,   // 하단 여백 조절 (필요 시 수정 가능)
               left: 16.w,
               right: 16.w,
             ),

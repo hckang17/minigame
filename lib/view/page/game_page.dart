@@ -135,8 +135,8 @@ class _GamePageState extends ConsumerState<GamePage> {
 
   @override
   Widget build(BuildContext context) {
-    final double topBarHeight = 70.h;
-    final double bottomBarHeight = 30.h;
+    final double topBarHeight = 60.h;
+    final double bottomBarHeight = 40.h;
 
     // ✅ 상태바/노치 높이
     final padding = MediaQuery.of(context).padding;
@@ -213,6 +213,8 @@ class _GamePageState extends ConsumerState<GamePage> {
                       height: bottomBarHeight,
                       child: GameHpBar(
                         hpRatioListenable: game.playerHpRatio,
+                        currentHpListenable: game.playerCurrentHp,
+                        maxHpListenable: game.playerMaxHp,
                       ),
                     ),
                   ),
