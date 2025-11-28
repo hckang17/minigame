@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mygame/view/page/game_loading_page.dart';
 import 'package:mygame/view/page/game_page.dart';
 import 'package:mygame/view/page/landing_page.dart';
 import 'package:mygame/view/page/main_page.dart';
@@ -30,9 +31,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.game:
-        final volumeArg = settings.arguments as double?;
+        final String mapCode = settings.arguments as String;
         return MaterialPageRoute(
-          builder: (_) => GamePage(),
+          builder: (_) => GameLoadingPage(mapCode: mapCode),
           settings: settings,
         );
       default:

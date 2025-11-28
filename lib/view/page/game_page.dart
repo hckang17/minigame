@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import 'package:mygame/model/setting.dart';
 import 'package:mygame/provider/settingDataProvider.dart';
 import 'package:mygame/provider/userDataProvider.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
+import 'package:mygame/source/maps/map_base.dart';
+
 import 'package:mygame/source/widget/game_hp_bar.dart';
 import 'package:mygame/source/widget/game_scoreboard_widget.dart';
 import 'package:mygame/source/widget/game_timer_widget.dart';
@@ -19,38 +22,53 @@ import 'package:mygame/source/widget/gameover_overlay.dart';
 class GamePage extends ConsumerStatefulWidget {
   const GamePage({
     super.key,
+    required this.mapCode,
   });
+
+  /// 어떤 맵을 플레이할지 구분하는 코드 (예: "map1", "map2", ...)
+  final String mapCode;
 
   @override
   ConsumerState<GamePage> createState() => _GamePageState();
 }
 
 class _GamePageState extends ConsumerState<GamePage> {
-  late final Map1Game game;
+  late final BaseStageGame game;
 
   @override
   void initState() {
     super.initState();
 
     final setting = ref.read(settingProvider);
-    final userData = ref.read(userDataProvider);  // ⬅️ 현재 저장된 유저 데이터
+    final userData = ref.read(userDataProvider); // ⬅️ 현재 저장된 유저 데이터
 
-    game = Map1Game(
+    game = _createGameByMapCode(
+      mapCode: widget.mapCode,
       setting: setting,
       userData: userData,
     );
   }
 
-  void _goBackHome(BuildContext context) {
-    // 네 라우트 구조에 맞게 수정해줘
-    // 예시1: 단순히 이전 화면으로
-    Navigator.of(context).pop();
+  /// mapCode에 따라 실제 Game 인스턴스를 생성
+  BaseStageGame _createGameByMapCode({
+    required String mapCode,
+    required Setting setting,
+    required userData, // 타입은 UserData
+  }) {
+    switch (mapCode) {
+      case Map1Game.mapCode:
+        return Map1Game(
+          setting: setting,
+          userData: userData,
+        );
+      // TODO: Map2Game, Map3Game 추가되면 아래에 case로 추가하면 됨.
+      default:
+        throw UnsupportedError('Unknown mapCode: $mapCode');
+    }
+  }
 
-    // 예시2: 항상 Landing으로
-    // Navigator.of(context).pushNamedAndRemoveUntil(
-    //   AppRoutes.landing,
-    //   (route) => false,
-    // );
+  void _goBackHome(BuildContext context) {
+    Navigator.of(context).pop();
   }
 
   @override
@@ -61,7 +79,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     // ✅ 상태바/노치 높이
     final padding = MediaQuery.of(context).padding;
     final double safeTop = padding.top;
-    final double safeBottom = padding.bottom;
+    // final double safeBottom = padding.bottom; // 필요하면 사용
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -77,7 +95,7 @@ class _GamePageState extends ConsumerState<GamePage> {
                     top: safeTop + topBarHeight,
                     bottom: bottomBarHeight,
                   ),
-                  child: GameWidget<Map1Game>(
+                  child: GameWidget(
                     game: game,
                   ),
                 ),
@@ -101,7 +119,7 @@ class _GamePageState extends ConsumerState<GamePage> {
                 ),
               ],
 
-              // ③ 상단 HUD - 게임오버 시 남겨둘지 여부는 취향인데, 일단 유지
+              // ③ 상단 HUD - 게임오버 시 숨김
               if (!isGameOver)
                 Positioned(
                   top: 0.h,
@@ -112,9 +130,8 @@ class _GamePageState extends ConsumerState<GamePage> {
                     child: SizedBox(
                       height: topBarHeight,
                       child: GameTopBar(
-                        mapName: 'Map 1 - Tutorial',
+                        mapName: game.mapName, // 🔥 각 맵이 알아서 이름 제공
                         onPressedPause: () {
-                          // TODO: 일시정지 로직
                           game.pauseEngine();
                         },
                       ),

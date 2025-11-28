@@ -3,12 +3,26 @@ import 'package:flame/components.dart';
 import 'package:mygame/source/maps/map1/map1_enemy/candy_e1.dart';
 import 'package:mygame/source/maps/map1/map1_enemy/candy_e2.dart';
 import 'package:mygame/source/maps/map1/map1_enemy/cookie_e1.dart';
+import 'package:mygame/source/maps/map_assets.dart';
 import 'map1.dart';
 
 
 
 class Map1PatternController {
   Map1PatternController(this.game);
+
+  // 🔹 이 컨트롤러가 사용하는 모든 Enemy 관련 assets
+  static const MapAssets assets = MapAssets(
+    imageAssets: [
+      ...CandyE1Enemy.imageAssets,
+      ...CandyE2Enemy.imageAssets,
+      ...CookieE1Enemy.imageAssets,
+    ],
+    audioAssets: [
+      ...Map1Enemy.audioAssets, // Enemy 공통 효과음
+      // (개별 enemy 고유 효과음이 있다면 여기 추가)
+    ],
+  );
 
   final Map1Game game;
   final Random _random = Random();
@@ -90,6 +104,7 @@ class Map1PatternController {
   void _spawnEnemy(Vector2 pos) {
     // 0: CandyE1, 1: CandyE2, 2: CookieE1
     final type = _random.nextInt(3);
+    late double eS;
 
     switch (type) {
       case 0:
@@ -100,7 +115,8 @@ class Map1PatternController {
         break;
       case 2:
       default:
-        game.add(CookieE1Enemy(initialPosition: pos, attackPower: 3, size: Vector2(80, 80)));
+        eS = _random.nextDouble() * 120 + 80; // emphasizedSize;
+        game.add(CookieE1Enemy(initialPosition: pos, attackPower: 3, size: Vector2(eS, eS)));
         break;
     }
   }

@@ -90,10 +90,10 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
             ElevatedButton(
               onPressed: () {
                 FlameAudio.bgm.stop();
-
+                // 여기서 map1 code를 넘겨줘야하잖아?
                 Navigator.of(context).pushNamed(
                   AppRoutes.game,
-                  arguments: setting.bgmVolume,
+                  arguments: "map1",
                 );
               },
               child: const Text('Map1'),

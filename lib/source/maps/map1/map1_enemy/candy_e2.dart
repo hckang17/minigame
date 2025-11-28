@@ -1,11 +1,26 @@
 import 'package:flame/components.dart';
 import 'package:mygame/source/enemy/enemy.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
+import 'package:mygame/source/maps/map_assets.dart';
 
 /// 🍬 Candy Enemy 02
 /// - 스킨: enemy_skin/candy/candy_e2.png
 /// - 히트박스: 원형
 class CandyE2Enemy extends Map1Enemy {
+
+  static const List<String> imageAssets = [
+    'enemy_skin/candy/candy_e2.png',
+  ];
+
+  static const List<String> audioAssets = [
+    // 개별 고유 효과음이 있다면 여기에, 없으면 빈 리스트
+  ];
+
+  static const MapAssets assets = MapAssets(
+    imageAssets: imageAssets,
+    audioAssets: audioAssets,
+  );
+
   CandyE2Enemy({
     required Vector2 initialPosition,
     int attackPower = 2,

@@ -53,7 +53,7 @@ class Enemy extends PositionComponent with CollisionCallbacks {
         size: size,
       )
         ..anchor = Anchor.center
-        ..position = Vector2.zero();     // 👈 Enemy 중심에 배치
+        ..position = Vector2(size.x/2, size.y/2);     // 👈 Enemy 중심에 배치
 
       _visualBody = animComp;
       add(animComp);
@@ -72,7 +72,7 @@ class Enemy extends PositionComponent with CollisionCallbacks {
         size: size,
       )
         ..anchor = Anchor.center
-        ..position = Vector2.zero();     // 👈 Enemy 중심에 배치
+        ..position = Vector2(size.x/2, size.y/2);     // 👈 Enemy 중심에 배치
 
       _visualBody = spriteComp;
       add(spriteComp);
@@ -88,14 +88,14 @@ class Enemy extends PositionComponent with CollisionCallbacks {
       paint: Paint()..color = const Color(0xFFFF5555),
     )
       ..anchor = Anchor.center
-      ..position = Vector2.zero();       // 👈 Enemy 중심에 배치
+      ..position = Vector2(size.x/2, size.y/2);       // 👈 Enemy 중심에 배치
 
     _visualBody = circle;
     add(circle);
 
     final hitbox = CircleHitbox(radius: radius)
       ..anchor = Anchor.center
-      ..position = Vector2.zero();
+      ..position = Vector2(size.x/2, size.y/2);
       // ..renderShape = true;              // 디버깅용(원치 않으면 지워도 됨)
     add(hitbox);
   }
@@ -113,10 +113,8 @@ class Enemy extends PositionComponent with CollisionCallbacks {
         break;
     }
 
-    hitbox
-      ..anchor = Anchor.center
-      ..position = Vector2.zero();   // 👈 Enemy 중심과 딱 겹치게
-      // ..renderShape = true;         // 디버그용 (나중에 끄고 싶으면 false 또는 삭제)
+    /// FLAG :: 디버그 모드 일때만 true로 (렌더링하여 hitbox를 표시하는 방법)
+    hitbox.renderShape = false;         
 
     add(hitbox);
   }

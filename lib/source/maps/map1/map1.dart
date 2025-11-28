@@ -1,7 +1,5 @@
 // lib/game/maps/map1.dart
 import 'dart:ui' as ui;
-import 'dart:ui';
-
 import 'package:flame/text.dart';  // Flame의 TextStyle
 import 'package:flame/game.dart';
 import 'package:flame/components.dart';
@@ -10,23 +8,47 @@ import 'package:flutter/painting.dart';
 import 'package:mygame/model/character_ability.dart';
 import 'package:mygame/model/setting.dart';
 import 'package:mygame/model/skin.dart';
-import 'package:mygame/model/skin_ability.dart';
 import 'package:mygame/model/user_data.dart';
+import 'package:mygame/source/maps/map_assets.dart';
+import 'package:mygame/source/maps/map_base.dart';
 import '../../player/player.dart';
 import '../../enemy/enemy.dart';
 import 'package:flame_audio/flame_audio.dart';
 import 'map1_pattern.dart';
 import 'package:flutter/foundation.dart';
 
-class Map1Game extends FlameGame
+class Map1Game extends BaseStageGame
     with HasCollisionDetection, HasKeyboardHandlerComponents, HasGameRef, PanDetector {
   Map1Game({
     required this.setting,
     required this.userData,
   });
 
+  /// 🔹 이 맵이 "직접" 사용하는 기본 assets (BGM, 게임오버 효과음 등)
+  static const MapAssets baseAssets = MapAssets(
+    imageAssets: [
+      // Map1이 직접 로드하는 배경/오브젝트 이미지가 있다면 여기 추가
+      // 예: 'backgrounds/map1_bg.png',
+    ],
+    audioAssets: [
+      'bgm/bgm_1.mp3',
+      'effects/timeout.mp3',
+    ],
+  );
+
+  /// 🔹 Map1 전체에서 필요한 모든 assets (패턴/Enemy 포함)
+  static MapAssets collectAssets() {
+    // baseAssets + 패턴컨트롤러에서 쓰는 enemy assets
+    return baseAssets.merge(Map1PatternController.assets);
+  }
+
+
   final Setting setting;
   final UserData userData;
+  static const String mapCode = "map1";
+  
+  @override
+  String get mapName => "Map1_Tutorial";  /// Map1 게임이름.
   
   // ───────── Map1 Setting변수 
   late double bgmVolume;    // bgm 볼륨
@@ -179,6 +201,8 @@ class Map1Game extends FlameGame
 
     print('게임오버');
   }
+  
+
 }
 
 // ─────────────────────────────────────────
@@ -236,6 +260,10 @@ class Map1Player extends Player with HasGameRef<Map1Game> {
 // Map1 전용 Enemy: 아래로 떨어지다가 화면 밖이면 제거
 // ─────────────────────────────────────────
 class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
+  static const List<String> audioAssets = [
+    'effects/crash-3.mp3',
+  ];
+
   Map1Enemy({
     required Vector2 initialPosition,
     int attackPower = 1,
@@ -268,10 +296,25 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
   void update(double dt) {
     super.update(dt);
 
-    // 화면 아래로 완전히 나가면 제거
-    if (position.y - size.y / 2 > gameRef.size.y + 40) {
-      removeFromParent();
-    }
+  // 완전히 아래로 사라짐
+  if (position.y - size.y / 2 > gameRef.size.y + 40) {
+    removeFromParent();
+  }
+
+  // 완전히 위로 사라짐
+  if (position.y + size.y / 2 < -40) {
+    removeFromParent();
+  }
+
+  // 완전히 오른쪽으로 사라짐
+  if (position.x - size.x / 2 > gameRef.size.x + 40) {
+    removeFromParent();
+  }
+
+  // 완전히 왼쪽으로 사라짐
+  if (position.x + size.x / 2 < -40) {
+    removeFromParent();
+  }
 
     // 여기에 탄막 패턴, 좌우 흔들림, 속도 변화 등 추가 가능:
     // position.x += sin(gameRef.currentTime * 2) * 50 * dt; 같은 느낌으로
@@ -322,7 +365,7 @@ class DamageText extends TextComponent {
           anchor: Anchor.center,
           textRenderer: TextPaint(
             style: TextStyle(     // ← 여기!
-              fontSize: 18,
+              fontSize: 25,
               color: ui.Color.fromARGB(128, 255, 0, 0),
             ),
           ),
