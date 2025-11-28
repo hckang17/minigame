@@ -120,7 +120,7 @@ abstract class InteractableObject extends PositionComponent
     // hitbox.anchor = Anchor.center;
     // hitbox.position = ...;
 
-    hitbox.renderShape = true; // 디버그용, 나중에 false로
+    hitbox.renderShape = false; // 디버그용, 나중에 false로
     add(hitbox);
   }
 

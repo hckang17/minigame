@@ -72,10 +72,12 @@ flutter:
     - assets/audio/effects/crash-5.mp3
     - assets/audio/effects/timeout.mp3
     - assets/audio/effects/game_start_echo.mp3
+    - assets/audio/effects/item_get.mp3
     - assets/audio/bgm/waitroom.mp3
 
   # To add assets to your application, add an assets section, like this:
   # assets:
+    - assets/images/ally_skin/sugar_cream.png
     - assets/images/player_skin/default_skin/right_direction.png
     - assets/images/player_skin/default_skin/left_direction.png
     - assets/images/enemy_skin/candy/candy_e1.png

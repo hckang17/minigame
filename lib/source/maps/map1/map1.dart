@@ -252,8 +252,8 @@ class Map1Player extends Player with HasGameRef<Map1Game> {
   }
 
   @override
-  void onHit(int damage) {
-    super.onHit(damage); // Player의 HP 감소 처리
+  void onDamageHit(int damage) {
+    super.onDamageHit(damage); // Player의 HP 감소 처리
 
     // 현재 HP 비율 갱신
     gameRef.updatePlayerHpRatio(
@@ -341,7 +341,7 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
     // Player와 충돌했을 때만 처리
     if (other is Map1Player) {
       // 1) 플레이어에게 데미지 주기 (Enemy 기본 로직 활용)
-      other.onHit(attackPower);
+      other.onDamageHit(attackPower);
 
       // 2) 효과음 재생
       crash_effect.start(volume: gameRef.sfxVolume);

@@ -37,7 +37,7 @@ class CandyE1Enemy extends Map1Enemy {
         );
 
   // 1초에 1바퀴(2π rad/s) 도는 속도
-  static const double _spinSpeed = 1 * math.pi;
+  static const double _spinSpeed = 2 * math.pi;
 
   @override
   void update(double dt) {

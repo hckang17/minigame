@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flame/components.dart';
 import 'package:mygame/source/enemy.dart';
 import 'package:mygame/source/interactable_object.dart';
@@ -34,4 +35,12 @@ class CandyE2Enemy extends Map1Enemy {
           size: size ?? Vector2.all(32),
           velocity: Vector2(60, 150), // 살짝 오른쪽으로 기울어진 낙하
         );
+    // 1초에 1바퀴(2π rad/s) 도는 속도
+  static const double _spinSpeed = 2 * math.pi;
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    angle += _spinSpeed * dt; // 👈 빙글빙글
+  }
 }

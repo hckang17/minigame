@@ -167,7 +167,7 @@ class Player extends CircleComponent
   // ─────────────────────────────────────────
   // HP / 데미지 처리
   // ─────────────────────────────────────────
-  void onHit(int damage) {
+  void onDamageHit(int damage) {
     currentHp -= damage;
     print('[Player] 남은 HP : $currentHp');
     if (currentHp <= 0) {
