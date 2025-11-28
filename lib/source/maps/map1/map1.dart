@@ -9,7 +9,7 @@ import 'package:mygame/model/character_ability.dart';
 import 'package:mygame/model/setting.dart';
 import 'package:mygame/model/skin.dart';
 import 'package:mygame/model/user_data.dart';
-import 'package:mygame/source/maps/map_assets.dart';
+import 'package:mygame/source/maps/map_common_assets.dart';
 import 'package:mygame/source/maps/map_base.dart';
 import '../../player/player.dart';
 import '../../enemy/enemy.dart';
@@ -49,7 +49,7 @@ class Map1Game extends BaseStageGame
   
   @override
   String get mapName => "Map1_Tutorial";  /// Map1 게임이름.
-  
+
   // ───────── Map1 Setting변수 
   late double bgmVolume;    // bgm 볼륨
   late double sfxVolume;    // 효과음 볼륨
@@ -98,7 +98,7 @@ class Map1Game extends BaseStageGame
     // 플레이어 능력치는 맵에도 저장
     playerAbility = player.ability;
     
-    // 🔥 조이스틱 생성 (오른쪽 아래) Mobile환경일때만 생성
+    // 조이스틱 생성 (오른쪽 아래) Mobile환경일때만 생성
     if(!kIsWeb) {
       final knobPaint = Paint()..color = const Color(0xFFFFFFFF);
       final backgroundPaint = Paint()..color = const Color(0x55FFFFFF);

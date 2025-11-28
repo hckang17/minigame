@@ -3,7 +3,7 @@ import 'package:flame/components.dart';
 import 'package:mygame/source/maps/map1/map1_enemy/candy_e1.dart';
 import 'package:mygame/source/maps/map1/map1_enemy/candy_e2.dart';
 import 'package:mygame/source/maps/map1/map1_enemy/cookie_e1.dart';
-import 'package:mygame/source/maps/map_assets.dart';
+import 'package:mygame/source/maps/map_common_assets.dart';
 import 'map1.dart';
 
 

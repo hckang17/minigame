@@ -65,9 +65,11 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/audio/bgm/bgm_1.mp3
+    - assets/audio/bgm/bgm_1.mp3  # 슈가크림 BGM
+    - assets/audio/bgm/bgm_2.mp3  # 기회의전당 BGM
     - assets/audio/effects/crash-3.mp3
     - assets/audio/effects/timeout.mp3
+    - assets/audio/effects/game_start_echo.mp3
     - assets/audio/bgm/waitroom.mp3
 
   # To add assets to your application, add an assets section, like this:
@@ -77,6 +79,7 @@ flutter:
     - assets/images/enemy_skin/candy/candy_e1.png
     - assets/images/enemy_skin/candy/candy_e2.png
     - assets/images/enemy_skin/cookie/cookie_e1.png
+    - assets/images/ui/information_board.png
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

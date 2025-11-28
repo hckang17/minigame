@@ -2,18 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flame/flame.dart';
 import 'package:flame_audio/flame_audio.dart';
+
 import 'package:mygame/model/setting.dart';
 import 'package:mygame/model/user_data.dart';
 
 import 'package:mygame/provider/settingDataProvider.dart';
 import 'package:mygame/provider/userDataProvider.dart';
-import 'package:mygame/source/maps/map1/map1.dart';
-import 'package:mygame/source/maps/map_assets.dart';
+import 'package:mygame/source/maps/map_common_assets.dart';
+import 'package:mygame/source/maps/map_definition.dart';
+import 'package:mygame/source/maps/map_register.dart';
 import 'package:mygame/view/page/game_page.dart';
 
-/// Map1을 위한 로딩 페이지
-/// - 이미지, 오디오 등 필요한 리소스를 미리 로드
-/// - 로딩 중에는 게임 규칙/팁 텍스트를 표시
 class GameLoadingPage extends ConsumerStatefulWidget {
   const GameLoadingPage({
     super.key,
@@ -31,29 +30,24 @@ class _GameLoadingPageState extends ConsumerState<GameLoadingPage> {
   double _progress = 0.0;
   bool _didNavigate = false;
 
+  late final MapDefinition _mapDef; // 🔥 선택된 맵 정의를 보관
+
   @override
   void initState() {
     super.initState();
 
+    // 1) 맵 정의 먼저 캐싱
+    _mapDef = MapRegistry.of(widget.mapCode);
+
     final setting = ref.read(settingProvider);
     final userData = ref.read(userDataProvider);
 
+    // 2) assets 프리로드 시작
     _loadingFuture = _preloadAssets(
-      mapCode: widget.mapCode,
+      mapCode: widget.mapCode, // ✅ 여기서 widget.mapCode 사용
       setting: setting,
       userData: userData,
     );
-  }
-
-  // 🔹 mapCode → 해당 맵이 필요로 하는 assets 집합
-  MapAssets _resolveAssetsByMapCode(String mapCode) {
-    switch (mapCode) {
-      case Map1Game.mapCode:
-        return Map1Game.collectAssets();
-      // TODO: map2, map3 나오면 여기에 추가
-      default:
-        throw UnsupportedError('Unknown mapCode: $mapCode');
-    }
   }
 
   Future<void> _preloadAssets({
@@ -61,7 +55,20 @@ class _GameLoadingPageState extends ConsumerState<GameLoadingPage> {
     required Setting setting,
     required UserData userData,
   }) async {
-    final assets = _resolveAssetsByMapCode(mapCode);
+    print('[GameLoadingPage] - preLoadAssets 게임에 필요한 정보를 가져옵니다...');
+
+    // 1) 맵 정의에서 맵 전용 assets 가져오기
+    final mapDef = MapRegistry.of(mapCode);
+    final mapAssets = mapDef.assets;
+
+    // 2) GamePage/게임 공통 assets
+    final commonAssets = GameCommonAssets.assets;
+
+    // 3) 합치기 (중복 제거)
+    final assets = MapAssets.combine([
+      mapAssets,
+      commonAssets,
+    ]);
 
     final images = assets.imageAssets;
     final audios = assets.audioAssets;
@@ -81,11 +88,13 @@ class _GameLoadingPageState extends ConsumerState<GameLoadingPage> {
     }
 
     for (final path in images) {
+      print('[GameLoadingPage] - preloadImage 이미지 path:$path 를 읽어옵니다.');
       await Flame.images.load(path);
       inc();
     }
 
     for (final path in audios) {
+      print('[GameLoadingPage] - preloadAudio 오디오 path:$path 를 읽어옵니다.');
       await FlameAudio.audioCache.load(path);
       inc();
     }
@@ -106,6 +115,7 @@ class _GameLoadingPageState extends ConsumerState<GameLoadingPage> {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
+                  // Future가 완성되면 GamePage로 넘어감.
                   builder: (_) => GamePage(mapCode: widget.mapCode),
                 ),
               );
@@ -119,24 +129,38 @@ class _GameLoadingPageState extends ConsumerState<GameLoadingPage> {
   }
 
   Widget _buildLoadingUI(BuildContext context) {
-    // 규칙 텍스트 등은 생략, 이전 답변 코드 재활용해도 됨
-    print('[GameLoadingBuilder] LoadingUI를 build중입니다.');
+    print('[GameLoadingBuilder] LoadingUI를 build 중입니다.');
 
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          LinearProgressIndicator(
-            value: (_progress <= 0 || _progress.isNaN) ? null : _progress,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            _progress <= 0
-                ? '로딩 준비 중...'
-                : '${(_progress * 100).toStringAsFixed(0)} %',
-            style: const TextStyle(color: Colors.white),
-          ),
-        ],
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // 맵 이름
+            Text(
+              _mapDef.name,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // 로딩 바
+            LinearProgressIndicator(
+              value: (_progress <= 0 || _progress.isNaN) ? null : _progress,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _progress <= 0
+                  ? '로딩 준비 중...'
+                  : '${(_progress * 100).toStringAsFixed(0)} %',
+              style: const TextStyle(color: Colors.white),
+            ),
+          ],
+        ),
       ),
     );
   }

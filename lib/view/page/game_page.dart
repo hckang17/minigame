@@ -1,19 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
+import 'package:flame_audio/flame_audio.dart';   // 🔥 추가
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import 'package:mygame/model/setting.dart';
 import 'package:mygame/provider/settingDataProvider.dart';
 import 'package:mygame/provider/userDataProvider.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
-import 'package:mygame/source/maps/map_base.dart';
+import 'package:mygame/source/maps/map_definition.dart';
+import 'package:mygame/source/maps/map_register.dart';
 
 import 'package:mygame/source/widget/game_hp_bar.dart';
 import 'package:mygame/source/widget/game_scoreboard_widget.dart';
 import 'package:mygame/source/widget/game_timer_widget.dart';
 import 'package:mygame/source/widget/ingame_top_bar.dart';
 import 'package:mygame/source/widget/gameover_overlay.dart';
+import 'package:mygame/source/widget/rule_overlay.dart';
 
 /*
   실제로 게임이 작동하는 부분
@@ -22,10 +26,9 @@ import 'package:mygame/source/widget/gameover_overlay.dart';
 class GamePage extends ConsumerStatefulWidget {
   const GamePage({
     super.key,
-    required this.mapCode,
+    required this.mapCode, // 🔥 GameLoadingPage에서 넘어오는 mapCode
   });
 
-  /// 어떤 맵을 플레이할지 구분하는 코드 (예: "map1", "map2", ...)
   final String mapCode;
 
   @override
@@ -33,38 +36,97 @@ class GamePage extends ConsumerStatefulWidget {
 }
 
 class _GamePageState extends ConsumerState<GamePage> {
-  late final BaseStageGame game;
+  late final Map1Game game;
+
+  // 🔹 맵 메타데이터 (이름, 규칙 텍스트 등)
+  late final MapDefinition _mapDef;
+  late final String _fullRuleText;
+
+  // 🔹 사운드 볼륨
+  late final double _sfxVolume;          // 
+
+  // 🔹 프리게임(규칙 안내) 오버레이 상태
+  bool _showRuleOverlay = true;
+  String _displayedRuleText = '';
+  Timer? _typingTimer;
+
+  // 한 글자 출력마다의 간격
+  static const Duration _charDelay = Duration(milliseconds: 80);
+  // 타이핑이 끝난 뒤, 실제 게임 시작까지 기다릴 추가 시간
+  static const Duration _afterTypingDelay = Duration(seconds: 3);
 
   @override
   void initState() {
     super.initState();
 
-    final setting = ref.read(settingProvider);
-    final userData = ref.read(userDataProvider); // ⬅️ 현재 저장된 유저 데이터
+    // 1) 맵 정의 가져오기 (이름 + 규칙 텍스트)
+    _mapDef = MapRegistry.of(widget.mapCode);
+    _fullRuleText = _mapDef.ruleText;
 
-    game = _createGameByMapCode(
-      mapCode: widget.mapCode,
+    final setting = ref.read(settingProvider);
+    final userData = ref.read(userDataProvider);
+
+    _sfxVolume = setting.sfxVolume;      // 🔥 효과음 볼륨 저장
+
+
+    game = Map1Game(
       setting: setting,
       userData: userData,
     );
+
+    // 🔥 일단 게임 엔진을 멈춰둔다 (타이핑 끝나고 시작할 것)
+    game.pauseEngine();
+
+    // 🔥 규칙 텍스트 타이핑 애니메이션 시작
+    _startTypingAnimation();
   }
 
-  /// mapCode에 따라 실제 Game 인스턴스를 생성
-  BaseStageGame _createGameByMapCode({
-    required String mapCode,
-    required Setting setting,
-    required userData, // 타입은 UserData
-  }) {
-    switch (mapCode) {
-      case Map1Game.mapCode:
-        return Map1Game(
-          setting: setting,
-          userData: userData,
-        );
-      // TODO: Map2Game, Map3Game 추가되면 아래에 case로 추가하면 됨.
-      default:
-        throw UnsupportedError('Unknown mapCode: $mapCode');
-    }
+  void _startTypingAnimation() {
+    _typingTimer?.cancel();
+
+    int index = 0;
+    final text = _fullRuleText;
+
+    _typingTimer = Timer.periodic(_charDelay, (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      if (index >= text.length) {
+        // 모두 타이핑 완료
+        timer.cancel();
+
+        // 조금 더 보여줬다가 게임 시작
+        Future.delayed(_afterTypingDelay, () {
+          if (!mounted) return;
+          setState(() {
+            _showRuleOverlay = false;
+          });
+
+          // 🔊 게임 시작 이펙트
+          FlameAudio.play(
+            'effects/game_start_echo.mp3',
+            volume: _sfxVolume,
+          );
+
+          game.resumeEngine(); // 🔥 실제 게임 시작
+        });
+        return;
+      }
+
+      setState(() {
+        index++;
+        _displayedRuleText = text.substring(0, index);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _typingTimer?.cancel();
+    // game.stop(); // FlameGame 정리(선택)
+    super.dispose();
   }
 
   void _goBackHome(BuildContext context) {
@@ -79,7 +141,6 @@ class _GamePageState extends ConsumerState<GamePage> {
     // ✅ 상태바/노치 높이
     final padding = MediaQuery.of(context).padding;
     final double safeTop = padding.top;
-    // final double safeBottom = padding.bottom; // 필요하면 사용
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -95,7 +156,7 @@ class _GamePageState extends ConsumerState<GamePage> {
                     top: safeTop + topBarHeight,
                     bottom: bottomBarHeight,
                   ),
-                  child: GameWidget(
+                  child: GameWidget<Map1Game>(
                     game: game,
                   ),
                 ),
@@ -119,7 +180,7 @@ class _GamePageState extends ConsumerState<GamePage> {
                 ),
               ],
 
-              // ③ 상단 HUD - 게임오버 시 숨김
+              // ③ 상단 HUD
               if (!isGameOver)
                 Positioned(
                   top: 0.h,
@@ -130,16 +191,17 @@ class _GamePageState extends ConsumerState<GamePage> {
                     child: SizedBox(
                       height: topBarHeight,
                       child: GameTopBar(
-                        mapName: game.mapName, // 🔥 각 맵이 알아서 이름 제공
+                        mapName: _mapDef.name, // 🔥 맵 이름도 레지스트리에서
                         onPressedPause: () {
                           game.pauseEngine();
+                          // TODO: 별도의 일시정지 메뉴 띄우는 건 나중에
                         },
                       ),
                     ),
                   ),
                 ),
 
-              // ④ 하단 HP 바 - 게임오버면 숨김
+              // ④ 하단 HP 바
               if (!isGameOver)
                 Positioned(
                   left: 0,
@@ -163,6 +225,12 @@ class _GamePageState extends ConsumerState<GamePage> {
                   score: game.score.value,
                   playerAbility: game.playerAbility,
                   onPressedHome: () => _goBackHome(context),
+                ),
+
+              // ⑥ 🔥 프리게임 규칙 안내 오버레이 (분리된 위젯 사용)
+              if (_showRuleOverlay)
+                RuleOverlay(
+                  text: _displayedRuleText,
                 ),
             ],
           );

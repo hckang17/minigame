@@ -1,7 +1,7 @@
 import 'package:flame/components.dart';
 import 'package:mygame/source/enemy/enemy.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
-import 'package:mygame/source/maps/map_assets.dart';
+import 'package:mygame/source/maps/map_common_assets.dart';
 
 /// 🍬 Candy Enemy 02
 /// - 스킨: enemy_skin/candy/candy_e2.png
