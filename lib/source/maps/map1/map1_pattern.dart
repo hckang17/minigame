@@ -1,8 +1,8 @@
 import 'dart:math';
 import 'package:flame/components.dart';
-import 'package:mygame/source/maps/map1/map1_enemy/candy_e1.dart';
-import 'package:mygame/source/maps/map1/map1_enemy/candy_e2.dart';
-import 'package:mygame/source/maps/map1/map1_enemy/cookie_e1.dart';
+import 'package:mygame/source/maps/map1/object/map1_enemy/candy_e1.dart';
+import 'package:mygame/source/maps/map1/object/map1_enemy/candy_e2.dart';
+import 'package:mygame/source/maps/map1/object/map1_enemy/cookie_e1.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 import 'map1.dart';
 
@@ -63,7 +63,7 @@ class Map1PatternController {
     if (_basicTimer >= 0.2) {
       _basicTimer = 0;
       final x = _random.nextDouble() * game.size.x;
-      _spawnEnemy(Vector2(x, -30));
+      _spawnEnemy(Vector2(x, -200));
     }
   }
 

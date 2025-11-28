@@ -50,7 +50,7 @@ class RuleOverlay extends StatelessWidget {
 
   /// 🔥 외곽선(stroke) + 내부(fill) 텍스트 두 겹 레이어
   Widget _buildStrokedText(String text) {
-    final double fontSize = 13.sp;
+    final double fontSize = 10.sp;
 
     return Stack(
       children: [

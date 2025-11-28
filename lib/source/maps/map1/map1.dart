@@ -5,12 +5,14 @@ import 'package:flame/game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:mygame/model/character_ability.dart';
 import 'package:mygame/model/setting.dart';
 import 'package:mygame/model/skin.dart';
 import 'package:mygame/model/user_data.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 import 'package:mygame/source/maps/map_base.dart';
+import 'package:mygame/source/widget/game_text_effect.dart';
 import '../../player/player.dart';
 import '../../enemy/enemy.dart';
 import 'package:flame_audio/flame_audio.dart';
@@ -312,7 +314,7 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
   }
 
   // 완전히 위로 사라짐
-  if (position.y + size.y / 2 < -40) {
+  if (position.y + size.y / 2 < -300) {
     removeFromParent();
   }
 
@@ -351,45 +353,12 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
 
       gameRef.add(
         DamageText(
-          position: hitPosition,
+          position: hitPosition + Vector2(0, -50),
           text: 'HP - $attackPower',   // 🔥 데미지 값 반영
         ),
       );
 
       // 4) 적은 충돌 후 제거
-      removeFromParent();
-    }
-  }
-}
-
-// 맨 아래에 추가
-class DamageText extends TextComponent {
-  double _life = 0.8; // 몇 초 동안 보일지
-
-  DamageText({
-    required Vector2 position,
-    required String text,
-  }) : super(
-          text: text,
-          position: position,
-          anchor: Anchor.center,
-          textRenderer: TextPaint(
-            style: TextStyle(     // ← 여기!
-              fontSize: 25,
-              color: ui.Color.fromARGB(128, 255, 0, 0),
-            ),
-          ),
-        );
-
-  @override
-  void update(double dt) {
-    super.update(dt);
-
-    _life -= dt;
-    // 살짝 위로 올라가는 연출
-    position.y -= 30 * dt;
-
-    if (_life <= 0) {
       removeFromParent();
     }
   }
