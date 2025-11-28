@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flame/components.dart';
-import 'package:mygame/source/enemy/enemy.dart';
+import 'package:mygame/source/enemy.dart';
+import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 
@@ -36,7 +37,7 @@ class CookieE1Enemy extends Map1Enemy {
           initialPosition: initialPosition,
           attackPower: attackPower,
           spritePath: 'enemy_skin/cookie/cookie_e1.png', // Cookie assets의 위치가 바뀌면 수정해야함.
-          hitboxShape: EnemyHitboxShape.rectangle,
+          hitboxShape: InteractableHitboxShape.rectangle,
           size: size ?? Vector2(32, 32),
           velocity: velocity ?? Vector2(0, 130),
         ) {

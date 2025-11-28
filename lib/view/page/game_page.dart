@@ -51,7 +51,7 @@ class _GamePageState extends ConsumerState<GamePage> {
   Timer? _typingTimer;
 
   // 한 글자 출력마다의 간격
-  static const Duration _charDelay = Duration(milliseconds: 80);
+  static const Duration _charDelay = Duration(milliseconds: 20);
   // 타이핑이 끝난 뒤, 실제 게임 시작까지 기다릴 추가 시간
   static const Duration _afterTypingDelay = Duration(seconds: 3);
 
@@ -67,7 +67,6 @@ class _GamePageState extends ConsumerState<GamePage> {
     final userData = ref.read(userDataProvider);
 
     _sfxVolume = setting.sfxVolume;      // 🔥 효과음 볼륨 저장
-
 
     game = Map1Game(
       setting: setting,

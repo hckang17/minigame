@@ -10,11 +10,12 @@ import 'package:mygame/model/character_ability.dart';
 import 'package:mygame/model/setting.dart';
 import 'package:mygame/model/skin.dart';
 import 'package:mygame/model/user_data.dart';
+import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 import 'package:mygame/source/maps/map_base.dart';
 import 'package:mygame/source/widget/game_text_effect.dart';
-import '../../player/player.dart';
-import '../../enemy/enemy.dart';
+import '../../player.dart';
+import '../../enemy.dart';
 import 'package:flame_audio/flame_audio.dart';
 import 'map1_pattern.dart';
 import 'package:flutter/foundation.dart';
@@ -280,7 +281,7 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
     required Vector2 initialPosition,
     int attackPower = 1,
     String? spritePath,                             // ✅ 스프라이트 경로
-    EnemyHitboxShape hitboxShape = EnemyHitboxShape.circle, // ✅ 히트박스 형태
+    InteractableHitboxShape hitboxShape = InteractableHitboxShape.circle, // ✅ 히트박스 형태
     Vector2? size,                                  // 필요하면 사이즈도
     Vector2? velocity,                              // 필요하면 속도도
   }) : super(
