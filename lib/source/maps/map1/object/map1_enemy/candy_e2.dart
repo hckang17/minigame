@@ -28,13 +28,14 @@ class CandyE2Enemy extends Map1Enemy {
     required Vector2 initialPosition,
     int attackPower = 2,
     Vector2? size,
+    Vector2? velocity,
   }) : super(
           initialPosition: initialPosition,
           attackPower: attackPower,
           spritePath: Map1Assets.candyE2Skin,
           hitboxShape: InteractableHitboxShape.circle,
           size: size ?? Vector2.all(32),
-          velocity: Vector2(60, 150), // 살짝 오른쪽으로 기울어진 낙하
+          velocity: velocity ?? Vector2(60, 150), // 살짝 오른쪽으로 기울어진 낙하
         );
     // 1초에 1바퀴(2π rad/s) 도는 속도
   static const double _spinSpeed = 2 * math.pi;

@@ -131,7 +131,7 @@ class Map2Game extends BaseStageGame
     // 조이스틱 생성 (오른쪽 아래) Mobile환경일때만 생성
     if(!kIsWeb) {
       final knobPaint = Paint()..color = const Color(0xFFFFFFFF);
-      final backgroundPaint = Paint()..color = const Color(0x55FFFFFF);
+      final backgroundPaint = Paint()..color = const Color(0x55FFFFFF); 
 
       joystick = JoystickComponent(
         knob: CircleComponent(radius: 22, paint: knobPaint),

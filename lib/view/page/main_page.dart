@@ -140,6 +140,21 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
               },
               child: const Text('test_skin'),
             ),
+            const SizedBox(height: 8),
+
+            ElevatedButton(
+              onPressed: () {
+                final testSkin = PlayerSkin.fromId('HPMaxSkin');
+
+                ref.read(userDataProvider.notifier)
+                    .setPlayerSkin(testSkin);
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('HPMax스킨으로 변경!')),
+                );
+              },
+              child: const Text('HP스킨'),
+            ),
           ],
         ),
       ),

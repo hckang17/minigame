@@ -1,6 +1,5 @@
 import 'dart:math';
 import 'package:flame/components.dart';
-import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map1/object/map1_enemy/candy_e1.dart';
 import 'package:mygame/source/maps/map1/object/map1_enemy/candy_e2.dart';
 import 'package:mygame/source/maps/map1/object/map1_enemy/cookie_e1.dart';
@@ -11,7 +10,6 @@ import 'map1.dart';
 class Map1PatternController {
   Map1PatternController(this.game);
 
-  // 🔹 이 컨트롤러가 사용하는 모든 Enemy / Item 관련 assets
   static const MapAssets assets = MapAssets(
     imageAssets: [
       ...CandyE1Enemy.imageAssets,
@@ -20,143 +18,224 @@ class Map1PatternController {
       ...SugarCream.imageAssets,
     ],
     audioAssets: [
-      ...Map1Enemy.audioAssets,   // Enemy 공통 효과음
-      ...SugarCream.audioAssets,  // SugarCream의 효과음
+      ...Map1Enemy.audioAssets,
+      ...SugarCream.audioAssets,
     ],
   );
 
   final Map1Game game;
   final Random _random = Random();
 
-  // 타이머 기반 단발 이벤트 컨트롤용 플래그
-  bool waveSpawned = false;
+  /// 스폰 타이머
+  double _sugarTimer = 0.0;
+  double _enemyTimer = 0.0;
 
-  // 🔹 SugarCream 스폰용 타이머 (1초당 5개 → 0.2초에 한 번)
-  double _sugarCreamTimer = 0.0;
+  /// Phase 4에서만 0.05s 로 변경됨
+  double sugarInterval = 0.2;
 
-  /// 매 프레임 업데이트 → 시간 기반으로 패턴 실행
   void update(double dt) {
     if (game.isGameOver) return;
 
-    final elapsed = game.elapsedTime.value; // 👈 Duration
-    final seconds = elapsed.inMilliseconds / 1000.0;
+    final time = game.elapsedTime.value.inMilliseconds / 1000.0;
 
-    // ✅ 아이템(SugarCream)은 게임 내내 계속 스폰
+    // 항상 SugarCream은 스폰
     _updateSugarCream(dt);
 
-    // 0 ~ 10초: 기본 랜덤 스폰
-    if (seconds < 10) {
-      _basicRandomSpawn(dt);
-    }
-    // 10초 ~ 20초: 웨이브 1회 출현
-    else if (seconds < 20) {
-      if (!waveSpawned) {
-        _spawnWave();
-        waveSpawned = true;
-      }
-    }
-    // 20초 이후: 하드 패턴
-    else {
-      _hardPattern(dt);
+    if (time < 18) {
+      _phase1(dt);
+    } else if(time < 24) {
+      _phase_rest(dt);
+    } else if (time < 43) {
+      _phase2(dt);
+    } else if (time < 59) {
+      _phase3(dt);
+    } else if (time < 64) {
+      _phase4(dt);
+    } else {
+      _phase5(dt);
     }
   }
 
-  // -------------------------------
-  // SugarCream 스폰 로직 (게임 중 상시)
-  // -------------------------------
+  // ----------------------------------------------------------------------
+  // 🔥 SugarCream 스폰 로직
+  // ----------------------------------------------------------------------
   void _updateSugarCream(double dt) {
-    _sugarCreamTimer += dt;
+    _sugarTimer += dt;
 
-    // 1초에 5개 → 0.2초당 1개
-    const interval = 0.2;
-
-    while (_sugarCreamTimer >= interval) {
-      _sugarCreamTimer -= interval;
+    while (_sugarTimer >= sugarInterval) {
+      _sugarTimer -= sugarInterval;
 
       final x = _random.nextDouble() * game.size.x;
-      _spawnSugarCream(Vector2(x, -60));  // 화면 위에서 살짝 위에서 떨어지도록
+      game.add(
+        SugarCream(
+          initialPosition: Vector2(x, -200),
+          velocity: Vector2(0, 200),
+        ));
     }
   }
 
-  void _spawnSugarCream(Vector2 pos) {
-    game.add(
-      SugarCream(
+  // ----------------------------------------------------------------------
+  // PHASE 1 (0~20초)
+  // SugarCream + Cookie + CandyE1 (0, 80)
+  // ----------------------------------------------------------------------
+  void _phase1(double dt) {
+    _enemyTimer += dt;
+    if (_enemyTimer < 0.3) return;
+    _enemyTimer = 0;
+
+    double x = _random.nextDouble() * game.size.x;
+    var pos = Vector2(x, -200);
+
+    // final type = _random.nextInt(2); // CandyE1 / CookieE1 only
+
+      game.add(CandyE1Enemy(
         initialPosition: pos,
-        scorePlus: 1,
-      ),
-    );
+        attackPower: 1,
+        velocity: Vector2(0, 160),
+      ));
+      final s = _random.nextDouble() * 60 + 40;
+    x = _random.nextDouble() * game.size.x;
+    pos = Vector2(x, -200);
+      game.add(CookieE1Enemy(
+        initialPosition: pos,
+        size: Vector2(s, s),
+        attackPower: 3,
+        velocity: Vector2(0, 160),
+      ));
   }
 
-  // -------------------------------
-  // 기본 랜덤 스폰 (0 ~ 10초)
-  // -------------------------------
-  double _basicTimer = 0;
-  void _basicRandomSpawn(double dt) {
-    _basicTimer += dt;
-    if (_basicTimer >= 0.2) {
-      _basicTimer = 0;
-      final x = _random.nextDouble() * game.size.x;
-      _spawnEnemy(Vector2(x, -200));
-    }
+  // ----------------------------------------------------------------------
+  // PHASE 2 (23~43초)
+  // SugarCream + Cookie + CandyE1 ((±30), 80)
+  // ----------------------------------------------------------------------
+  void _phase2(double dt) {
+    _enemyTimer += dt;
+    if (_enemyTimer < 0.3) return;
+    _enemyTimer = 0;
+
+    double x = _random.nextDouble() * game.size.x;
+    var pos = Vector2(x, -200);
+
+    final type = _random.nextInt(2);
+
+    // if (type == 0) {
+      final dx = _random.nextBool() ? 30.0 : -30.0;
+      game.add(CandyE1Enemy(
+        initialPosition: pos,
+        attackPower: 1,
+        velocity: Vector2(dx, 160),
+      ));
+    // } else {
+    final s = _random.nextDouble() * 80 + 40;
+    x = _random.nextDouble() * game.size.x;
+    pos = Vector2(x, -200);
+      game.add(CookieE1Enemy(
+        initialPosition: pos,
+        size: Vector2(s, s),
+        attackPower: 3,
+        velocity: Vector2(0, 160),
+      ));
+    // }
   }
 
-  // -------------------------------
-  // 웨이브 스폰 (10초)
-  // -------------------------------
-  void _spawnWave() {
-    const count = 6;
-    final gap = game.size.x / (count + 1);
+  // ----------------------------------------------------------------------
+  // PHASE 3 (46~59초)
+  // Phase1 + CandyE2 추가 (0, 160)
+  // ----------------------------------------------------------------------
+  void _phase3(double dt) {
+    _enemyTimer += dt;
+    if (_enemyTimer < 0.4) return;
+    _enemyTimer = 0;
 
-    for (int i = 1; i <= count; i++) {
-      final x = gap * i;
-      _spawnEnemy(Vector2(x, -40));
-    }
+    double x = _random.nextDouble() * game.size.x;
+    var pos = Vector2(x, -200);
+
+    // final type = _random.nextInt(3);
+
+    // if (type == 0) {
+      game.add(CandyE1Enemy(
+        initialPosition: pos,
+        attackPower: 1,
+        velocity: Vector2(0, 160),
+      ));
+    // } else if (type == 1) {
+    final s = _random.nextDouble() * 60 + 40;
+    x = _random.nextDouble() * game.size.x;
+    pos = Vector2(x, -200);
+      game.add(CookieE1Enemy(
+        initialPosition: pos,
+        size: Vector2(s, s),
+        attackPower: 3,
+        velocity: Vector2(0, 160),
+      ));
+    // } else {
+      game.add(CandyE2Enemy(
+        initialPosition: pos,
+        attackPower: 5,
+        velocity: Vector2(0, 300),
+      ));
+    // }
   }
 
-  // -------------------------------
-  // 하드 패턴 (20초 이후)
-  // -------------------------------
-  double _hardTimer = 0;
-  bool left = true;
+  // ----------------------------------------------------------------------
+  // PHASE 4 (59~64초) - 보너스 타임
+  // SugarCream만 0.05초당 1개씩
+  // ----------------------------------------------------------------------
+  void _phase4(double dt) {
+    sugarInterval = 0.03;
 
-  void _hardPattern(double dt) {
-    _hardTimer += dt;
-    if (_hardTimer >= 0.6) {
-      _hardTimer = 0;
-
-      final x = left ? game.size.x * 0.2 : game.size.x * 0.8;
-      left = !left;
-
-      _spawnEnemy(Vector2(x, -30));
-    }
+    // Enemy 스폰 없음
   }
 
-  // -------------------------------
-  // Enemy 추가
-  // -------------------------------
-  void _spawnEnemy(Vector2 pos) {
-    // 0: CandyE1, 1: CandyE2, 2: CookieE1
-    final type = _random.nextInt(3);
-    late double eS;
+  // ----------------------------------------------------------------------
+  // PHASE Rest - 휴식 타임
+  // ----------------------------------------------------------------------
+  void _phase_rest(double dt) {
+    // 스폰 없음
+    // Enemy 스폰 없음
+  }
 
-    switch (type) {
-      case 0:
-        game.add(CandyE1Enemy(initialPosition: pos, attackPower: 1));
-        break;
-      case 1:
-        game.add(CandyE2Enemy(initialPosition: pos, attackPower: 2));
-        break;
-      case 2:
-      default:
-        eS = _random.nextDouble() * 120 + 80; // emphasizedSize
-        game.add(
-          CookieE1Enemy(
-            initialPosition: pos,
-            attackPower: 3,
-            size: Vector2(eS, eS),
-          ),
-        );
-        break;
-    }
+  // ----------------------------------------------------------------------
+  // PHASE 5 (64초~)
+  // Phase3 + 모든 Enemy에 x축 Velocity 추가
+  // ----------------------------------------------------------------------
+  void _phase5(double dt) {
+    sugarInterval = 0.2;
+
+    _enemyTimer += dt;
+    if (_enemyTimer < 0.4) return;
+    _enemyTimer = 0;
+
+    double x = _random.nextDouble() * game.size.x;
+    var pos = Vector2(x, -200);
+
+    // final type = _random.nextInt(3);
+    final extraX = [ -60, -20, 20, 60 ][_random.nextInt(4)];
+
+    // if (type == 0) {
+      game.add(CandyE1Enemy(
+        initialPosition: pos,
+        attackPower: 1,
+        velocity: Vector2(extraX.toDouble(), 160),
+      ));
+    // } else if (type == 1) {
+      final s = _random.nextDouble() * 60 + 40;
+    x = _random.nextDouble() * game.size.x;
+    pos = Vector2(x, -200);
+      game.add(CookieE1Enemy(
+        initialPosition: pos,
+        size: Vector2(s, s),
+        attackPower: 3,
+        velocity: Vector2(extraX.toDouble(), 160),
+      ));
+    // } else {
+    x = _random.nextDouble() * game.size.x;
+    pos = Vector2(x, -200);
+      game.add(CandyE2Enemy(
+        initialPosition: pos,
+        attackPower: 2,
+        velocity: Vector2(extraX.toDouble(), 300),
+      ));
+    // }
   }
 }

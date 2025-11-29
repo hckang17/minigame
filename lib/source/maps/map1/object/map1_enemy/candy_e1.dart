@@ -28,13 +28,14 @@ class CandyE1Enemy extends Map1Enemy {
     required Vector2 initialPosition,
     int attackPower = 1,
     Vector2? size,
+    Vector2? velocity,
   }) : super(
           initialPosition: initialPosition,
           attackPower: attackPower,
           spritePath: Map1Assets.candyE1Skin,
           hitboxShape: InteractableHitboxShape.circle,
           size: size ?? Vector2.all(32),      // PNG를 32×32로 쓰고 싶다 가정
-          velocity: Vector2(0, 150), // 기본: 아래로 내려오기
+          velocity: velocity ?? Vector2(0, 150), // 기본: 아래로 내려오기
         );
 
   // 1초에 1바퀴(2π rad/s) 도는 속도

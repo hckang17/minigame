@@ -1,4 +1,4 @@
-// lib/model/skin.dart
+/// 스킨 설정
 import 'package:mygame/model/skin_ability.dart';
 
 class PlayerSkin {
@@ -50,6 +50,19 @@ class PlayerSkin {
       skinAbility: SkinAbility(
         maxHpBonus: -5,
         moveSpeedBonus: 0,
+        goldBonus: 100,
+        goldBonusRateBonus: 0.3,
+        expBonus: 20,
+        expBonusRateBonus: 0.3,
+        ),
+    ),
+    PlayerSkin(
+      id: 'HPMaxSkin',
+      name: '테스트 스킨2',
+      spritePath: 'player_skin/default_skin/right_direction.png',
+      skinAbility: SkinAbility(
+        maxHpBonus: 20,
+        moveSpeedBonus: 10,
         goldBonus: 100,
         goldBonusRateBonus: 0.3,
         expBonus: 20,
