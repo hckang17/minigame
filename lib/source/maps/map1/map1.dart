@@ -68,17 +68,22 @@ class Map1Game extends BaseStageGame
   late Map1PatternController patternController;
 
   /// 👇 게임 전체에서 공유할 공식 타이머 & 점수
+  @override
   final ValueNotifier<Duration> elapsedTime = ValueNotifier(Duration.zero);
+  @override
   final ValueNotifier<int> score = ValueNotifier(0);
 
   /// 플레이어 HP 비율 (0.0 ~ 1.0)
   final ValueNotifier<double> playerHpRatio = ValueNotifier(1.0);
 
   /// 🔥 HP 숫자 노출용
+  @override
   final ValueNotifier<int> playerCurrentHp = ValueNotifier(0);
+  @override
   final ValueNotifier<int> playerMaxHp = ValueNotifier(0);
 
   /// Flutter 쪽에서 구독할 GameOver 상태
+  @override
   final ValueNotifier<bool> isGameOverNotifier = ValueNotifier(false);
 
   @override
@@ -89,6 +94,9 @@ class Map1Game extends BaseStageGame
   // TODO: implement bonusGold
   ValueNotifier<int> get bonusGold => ValueNotifier(0);
 
+  /// Map1에서 사용할 sfx소스 (과부하 방지)
+  late AudioPool enemyCrashPool;
+  late AudioPool itemGetPool;
 
   /// 🚩 Map1이 로딩될 때 진행되는 것
   @override
@@ -98,8 +106,20 @@ class Map1Game extends BaseStageGame
     sfxVolume = setting.sfxVolume;
 
     FlameAudio.bgm.stop();
-    await FlameAudio.bgm.play('bgm/bgm_1.mp3', volume: bgmVolume);
+    await FlameAudio.bgm.play(Map1Assets.bgm, volume: bgmVolume);
 
+    // 🔥 여기서 SFX 풀을 "한 번만" 만든다
+    enemyCrashPool = await FlameAudio.createPool(
+      Map1Assets.crashSfx,
+      maxPlayers: 5,
+    );
+
+    itemGetPool = await FlameAudio.createPool(
+      Map1Assets.itemGetSfx,
+      maxPlayers: 5,
+    );
+
+    // 현재 유저가 장착하고 있는 playerSkin을 읽어온다.
     final equippedSkin = userData.equipments.playerSkin;
 
     // 플레이어 생성
@@ -225,6 +245,15 @@ class Map1Game extends BaseStageGame
     print('게임오버');
   }
 
+
+  @override
+  void onRemove() {
+    // Game이 완전히 제거될 때 풀 정리 (선택이지만 해주면 깔끔)
+    enemyCrashPool.dispose();
+    itemGetPool.dispose();
+    super.onRemove();
+  }
+
 }
 
 // ─────────────────────────────────────────
@@ -301,17 +330,11 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
           size: size,
           velocity: velocity,
         );
-  
-  late AudioPool crash_effect;
-  
+    
   @override
   Future<void> onLoad() async{
   // Map1Enemy가 로딩될 때
   super.onLoad();
-  crash_effect = await FlameAudio.createPool(
-    Map1Assets.crashSfx,
-    maxPlayers: 3
-  );
   }
 
   @override
@@ -357,7 +380,7 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
     player.onDamageHit(attackPower);
 
     // 2) 효과음 재생
-    crash_effect.start(volume: gameRef.sfxVolume);
+    gameRef.enemyCrashPool.start(volume: gameRef.sfxVolume);
 
     // 3) 텍스트 이펙트
     final hitPosition = intersectionPoints.isNotEmpty

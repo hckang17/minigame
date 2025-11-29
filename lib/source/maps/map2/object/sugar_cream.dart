@@ -4,6 +4,7 @@ import 'package:flame/components.dart';
 import 'package:flame_audio/flame_audio.dart';
 import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map2/map2.dart';
+import 'package:mygame/source/maps/map2/map2_assets_const.dart';
 import 'package:mygame/source/widget/game_text_effect.dart';
 
 /// 🍰 Map2 전용 플러스 아이템: SugarCream
@@ -11,17 +12,15 @@ import 'package:mygame/source/widget/game_text_effect.dart';
 /// - Player와 충돌 시 점수 증가 + 이펙트 + 사운드
 class SugarCream extends InteractableObject with HasGameRef<Map2Game> {
   static const List<String> audioAssets = [
-    'effects/item_get.mp3',
+    Map2Assets.itemGetSfx,
   ];
 
   static const List<String> imageAssets = [
-    'ally_skin/sugar_cream.png',
+    Map2Assets.sugarCreamSkin,
   ];
 
   /// 이 SugarCream을 먹었을 때 증가하는 점수
   final int scorePlus;
-
-  late AudioPool _getEffect;
 
   // 👇 흔들림 관련 파라미터
   // double _wobbleTime = 0.0;
@@ -45,11 +44,6 @@ class SugarCream extends InteractableObject with HasGameRef<Map2Game> {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-
-    _getEffect = await FlameAudio.createPool(
-      'effects/item_get.mp3',
-      maxPlayers: 5,
-    );
   }
 
   @override
@@ -99,7 +93,7 @@ class SugarCream extends InteractableObject with HasGameRef<Map2Game> {
       gameRef.addScore(scorePlus);
 
       // 2) 효과음 재생
-      _getEffect.start(volume: gameRef.sfxVolume);
+      gameRef.itemGetPool.start(volume: gameRef.sfxVolume);
 
       // 3) 충돌 위치에 텍스트 이펙트 추가
       final hitPosition = intersectionPoints.isNotEmpty

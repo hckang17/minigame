@@ -23,8 +23,6 @@ class SugarCream extends InteractableObject with HasGameRef<Map1Game> {
   /// 이 SugarCream을 먹었을 때 증가하는 점수
   final int scorePlus;
 
-  late AudioPool _getEffect;
-
   // 👇 흔들림 관련 파라미터
   // double _wobbleTime = 0.0;
   static const double _maxAngle = math.pi / 6;   // 최대 회전 각도 (±30도)
@@ -47,11 +45,6 @@ class SugarCream extends InteractableObject with HasGameRef<Map1Game> {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-
-    _getEffect = await FlameAudio.createPool(
-      Map1Assets.itemGetSfx,
-      maxPlayers: 5,
-    );
   }
 
   @override
@@ -103,7 +96,7 @@ class SugarCream extends InteractableObject with HasGameRef<Map1Game> {
       gameRef.addScore(scorePlus);
 
       // 2) 효과음 재생
-      _getEffect.start(volume: gameRef.sfxVolume);
+      gameRef.itemGetPool.start(volume: gameRef.sfxVolume);
 
       // 3) 충돌 위치에 텍스트 이펙트 추가
       final hitPosition = intersectionPoints.isNotEmpty

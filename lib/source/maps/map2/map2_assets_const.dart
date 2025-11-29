@@ -1,6 +1,6 @@
 /// 각 assets의 Path를 저장하기 위해.
 class Map2Assets {
-  static const String bgm = 'bgm/bgm_2.mp3';
+  static const String bgm = 'bgm/bgm_3.mp3';
   static const String timeoutSfx = 'effects/timeout.mp3';
   static const String crashSfx = 'effects/crash-3.mp3';
   static const String itemGetSfx = 'effects/item_get.mp3';

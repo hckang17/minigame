@@ -86,6 +86,9 @@ class Map2Game extends BaseStageGame
   // TODO: implement bonusGold
   ValueNotifier<int> get bonusGold => ValueNotifier(0);
 
+  /// Map1에서 사용할 sfx소스 (과부하 방지)
+  late AudioPool enemyCrashPool;
+  late AudioPool itemGetPool;
 
   /// 🚩 Map2이 로딩될 때 진행되는 것
   @override
@@ -96,6 +99,17 @@ class Map2Game extends BaseStageGame
 
     FlameAudio.bgm.stop();
     await FlameAudio.bgm.play(Map2Assets.bgm, volume: bgmVolume);
+
+    enemyCrashPool = await FlameAudio.createPool(
+      Map2Assets.crashSfx,
+      maxPlayers: 5,
+    );
+
+    itemGetPool = await FlameAudio.createPool(
+      Map2Assets.itemGetSfx,
+      maxPlayers: 5,
+    );
+
 
     final equippedSkin = userData.equipments.playerSkin;
 
@@ -299,16 +313,10 @@ class Map2Enemy extends Enemy with HasGameRef<Map2Game> {
           velocity: velocity,
         );
   
-  late AudioPool crash_effect;
-  
   @override
   Future<void> onLoad() async{
   // Map2Enemy가 로딩될 때
   super.onLoad();
-  crash_effect = await FlameAudio.createPool(
-    Map2Assets.crashSfx,
-    maxPlayers: 3
-  );
   }
 
   @override
@@ -354,7 +362,7 @@ class Map2Enemy extends Enemy with HasGameRef<Map2Game> {
     player.onDamageHit(attackPower);
 
     // 2) 효과음 재생
-    crash_effect.start(volume: gameRef.sfxVolume);
+    gameRef.enemyCrashPool.start(volume: gameRef.sfxVolume);
 
     // 3) 텍스트 이펙트
     final hitPosition = intersectionPoints.isNotEmpty
