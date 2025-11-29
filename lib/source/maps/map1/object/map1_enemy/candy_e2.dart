@@ -3,6 +3,7 @@ import 'package:flame/components.dart';
 import 'package:mygame/source/enemy.dart';
 import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
+import 'package:mygame/source/maps/map1/map1_assets_const.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 
 /// 🍬 Candy Enemy 02
@@ -11,7 +12,7 @@ import 'package:mygame/source/maps/map_common_assets.dart';
 class CandyE2Enemy extends Map1Enemy {
 
   static const List<String> imageAssets = [
-    'enemy_skin/candy/candy_e2.png',
+    Map1Assets.candyE2Skin,
   ];
 
   static const List<String> audioAssets = [
@@ -30,7 +31,7 @@ class CandyE2Enemy extends Map1Enemy {
   }) : super(
           initialPosition: initialPosition,
           attackPower: attackPower,
-          spritePath: 'enemy_skin/candy/candy_e2.png',
+          spritePath: Map1Assets.candyE2Skin,
           hitboxShape: InteractableHitboxShape.circle,
           size: size ?? Vector2.all(32),
           velocity: Vector2(60, 150), // 살짝 오른쪽으로 기울어진 낙하

@@ -4,6 +4,7 @@ import 'package:flame/components.dart';
 import 'package:mygame/source/enemy.dart';
 import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
+import 'package:mygame/source/maps/map1/map1_assets_const.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 
 
@@ -13,7 +14,7 @@ import 'package:mygame/source/maps/map_common_assets.dart';
 class CookieE1Enemy extends Map1Enemy {
 
   static const List<String> imageAssets = [
-    'enemy_skin/cookie/cookie_e1.png',
+    Map1Assets.cookieE1Skin,
   ];
 
   static const List<String> audioAssets = [
@@ -36,7 +37,7 @@ class CookieE1Enemy extends Map1Enemy {
   }) : super(
           initialPosition: initialPosition,
           attackPower: attackPower,
-          spritePath: 'enemy_skin/cookie/cookie_e1.png', // Cookie assets의 위치가 바뀌면 수정해야함.
+          spritePath: Map1Assets.cookieE1Skin, // Cookie assets의 위치가 바뀌면 수정해야함.
           hitboxShape: InteractableHitboxShape.rectangle,
           size: size ?? Vector2(32, 32),
           velocity: velocity ?? Vector2(0, 130),

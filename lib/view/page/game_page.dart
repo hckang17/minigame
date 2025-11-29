@@ -9,6 +9,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:mygame/provider/settingDataProvider.dart';
 import 'package:mygame/provider/userDataProvider.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
+import 'package:mygame/source/maps/map2/map2.dart';
+import 'package:mygame/source/maps/map_base.dart';
 import 'package:mygame/source/maps/map_definition.dart';
 import 'package:mygame/source/maps/map_register.dart';
 
@@ -36,7 +38,9 @@ class GamePage extends ConsumerStatefulWidget {
 }
 
 class _GamePageState extends ConsumerState<GamePage> {
-  late final Map1Game game;
+  // late final Map1Game game;
+  // late final Map2Game game_2;
+  late final BaseStageGame game;
 
   // 🔹 맵 메타데이터 (이름, 규칙 텍스트 등)
   late final MapDefinition _mapDef;
@@ -68,10 +72,13 @@ class _GamePageState extends ConsumerState<GamePage> {
 
     _sfxVolume = setting.sfxVolume;      // 🔥 효과음 볼륨 저장
 
-    game = Map1Game(
-      setting: setting,
-      userData: userData,
-    );
+    // game = Map1Game(
+    //   setting: setting,
+    //   userData: userData,
+    // );
+
+    // 🔥 2) 여기서 mapCode에 맞는 실제 게임 인스턴스를 생성
+    game = _mapDef.createGame(setting, userData);
 
     // 🔥 일단 게임 엔진을 멈춰둔다 (타이핑 끝나고 시작할 것)
     game.pauseEngine();
@@ -155,7 +162,7 @@ class _GamePageState extends ConsumerState<GamePage> {
                     top: safeTop + topBarHeight,
                     bottom: bottomBarHeight,
                   ),
-                  child: GameWidget<Map1Game>(
+                  child: GameWidget<BaseStageGame>(
                     game: game,
                   ),
                 ),

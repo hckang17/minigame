@@ -4,6 +4,7 @@ import 'package:flame/components.dart';
 import 'package:mygame/source/enemy.dart';
 import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
+import 'package:mygame/source/maps/map1/map1_assets_const.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 
 /// 🍬 Candy Enemy 01
@@ -11,7 +12,7 @@ import 'package:mygame/source/maps/map_common_assets.dart';
 /// - 히트박스: 원형
 class CandyE1Enemy extends Map1Enemy {
   static const List<String> imageAssets = [
-    'enemy_skin/candy/candy_e1.png',
+    Map1Assets.candyE1Skin,
   ];
 
   static const List<String> audioAssets = [
@@ -30,7 +31,7 @@ class CandyE1Enemy extends Map1Enemy {
   }) : super(
           initialPosition: initialPosition,
           attackPower: attackPower,
-          spritePath: 'enemy_skin/candy/candy_e1.png',
+          spritePath: Map1Assets.candyE1Skin,
           hitboxShape: InteractableHitboxShape.circle,
           size: size ?? Vector2.all(32),      // PNG를 32×32로 쓰고 싶다 가정
           velocity: Vector2(0, 150), // 기본: 아래로 내려오기

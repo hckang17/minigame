@@ -1,7 +1,7 @@
 // lib/game/maps/map1.dart
 import 'dart:ui' as ui;
+import 'package:flame/collisions.dart';
 import 'package:flame/text.dart';  // Flame의 TextStyle
-import 'package:flame/game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flutter/painting.dart';
@@ -11,8 +11,10 @@ import 'package:mygame/model/setting.dart';
 import 'package:mygame/model/skin.dart';
 import 'package:mygame/model/user_data.dart';
 import 'package:mygame/source/interactable_object.dart';
+import 'package:mygame/source/maps/map1/map1_assets_const.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 import 'package:mygame/source/maps/map_base.dart';
+import 'package:mygame/source/player_hitbox.dart';
 import 'package:mygame/source/widget/game_text_effect.dart';
 import '../../player.dart';
 import '../../enemy.dart';
@@ -34,7 +36,7 @@ class Map1Game extends BaseStageGame
       // 예: 'backgrounds/map1_bg.png',
     ],
     audioAssets: [
-      'bgm/bgm_1.mp3',
+      Map1Assets.bgm,
       'effects/timeout.mp3',
     ],
   );
@@ -78,6 +80,14 @@ class Map1Game extends BaseStageGame
 
   /// Flutter 쪽에서 구독할 GameOver 상태
   final ValueNotifier<bool> isGameOverNotifier = ValueNotifier(false);
+
+  @override
+  // TODO: implement bonusExp
+  ValueNotifier<int> get bonusExp => ValueNotifier(0);
+  
+  @override
+  // TODO: implement bonusGold
+  ValueNotifier<int> get bonusGold => ValueNotifier(0);
 
 
   /// 🚩 Map1이 로딩될 때 진행되는 것
@@ -214,7 +224,6 @@ class Map1Game extends BaseStageGame
 
     print('게임오버');
   }
-  
 
 }
 
@@ -274,7 +283,7 @@ class Map1Player extends Player with HasGameRef<Map1Game> {
 // ─────────────────────────────────────────
 class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
   static const List<String> audioAssets = [
-    'effects/crash-3.mp3',
+    Map1Assets.crashSfx,
   ];
 
   Map1Enemy({
@@ -300,7 +309,7 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
   // Map1Enemy가 로딩될 때
   super.onLoad();
   crash_effect = await FlameAudio.createPool(
-    'effects/crash-3.mp3',
+    Map1Assets.crashSfx,
     maxPlayers: 3
   );
   }
@@ -334,33 +343,46 @@ class Map1Enemy extends Enemy with HasGameRef<Map1Game> {
   }
 
   @override
-  void onCollisionStart(
-      Set<Vector2> intersectionPoints, PositionComponent other) {
-    super.onCollisionStart(intersectionPoints, other);
+  void onHitPlayerCore({
+    required Player player,
+    required Set<Vector2> intersectionPoints,
+    required ShapeHitbox playerHitbox,
+  }) {
+    // 여기서부터는 네가 기존에 Map1Enemy.onCollisionStart 안에서
+    // 작성했던 로직을 그대로 옮기면 됨
 
-    // Player와 충돌했을 때만 처리
-    if (other is Map1Player) {
-      // 1) 플레이어에게 데미지 주기 (Enemy 기본 로직 활용)
-      other.onDamageHit(attackPower);
+    print('[Map1Enemy] Player Core와 충돌!');
 
-      // 2) 효과음 재생
-      crash_effect.start(volume: gameRef.sfxVolume);
+    // 1) 플레이어에게 데미지
+    player.onDamageHit(attackPower);
 
-      // 3) 충돌 위치에 데미지 텍스트 추가
-      // intersectionPoints가 비어있을 수도 있으니 fallback으로 플레이어 위치 사용
-      final hitPosition = intersectionPoints.isNotEmpty
-          ? intersectionPoints.first
-          : other.position.clone();
+    // 2) 효과음 재생
+    crash_effect.start(volume: gameRef.sfxVolume);
 
-      gameRef.add(
-        DamageText(
-          position: hitPosition + Vector2(0, -50),
-          text: 'HP - $attackPower',   // 🔥 데미지 값 반영
-        ),
-      );
+    // 3) 텍스트 이펙트
+    final hitPosition = intersectionPoints.isNotEmpty
+        ? intersectionPoints.first
+        : player.position.clone();
 
-      // 4) 적은 충돌 후 제거
-      removeFromParent();
-    }
+    gameRef.add(
+      DamageText(
+        position: hitPosition + Vector2(0, -50),
+        text: 'HP - $attackPower',
+      ),
+    );
+
+    // 4) 적 제거
+    removeFromParent();
   }
+
+  // 필요하면 Body판정용으로도 오버라이드 가능
+  @override
+  void onHitPlayerBody({
+    required Player player,
+    required Set<Vector2> intersectionPoints,
+    required ShapeHitbox playerHitbox,
+  }) {
+    // Map1에서는 몸에 스쳐도 죽는다 / 무시한다 등 맵별 규칙 가능
+  }
+
 }

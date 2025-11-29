@@ -4,6 +4,8 @@ import 'package:flame/components.dart';
 import 'package:flame_audio/flame_audio.dart';
 import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
+import 'package:mygame/source/maps/map1/map1_assets_const.dart';
+import 'package:mygame/source/player_hitbox.dart';
 import 'package:mygame/source/widget/game_text_effect.dart';
 
 /// 🍰 Map1 전용 플러스 아이템: SugarCream
@@ -11,11 +13,11 @@ import 'package:mygame/source/widget/game_text_effect.dart';
 /// - Player와 충돌 시 점수 증가 + 이펙트 + 사운드
 class SugarCream extends InteractableObject with HasGameRef<Map1Game> {
   static const List<String> audioAssets = [
-    'effects/item_get.mp3',
+    Map1Assets.itemGetSfx,
   ];
 
   static const List<String> imageAssets = [
-    'ally_skin/sugar_cream.png',
+    Map1Assets.sugarCreamSkin,
   ];
 
   /// 이 SugarCream을 먹었을 때 증가하는 점수
@@ -38,7 +40,7 @@ class SugarCream extends InteractableObject with HasGameRef<Map1Game> {
           position: initialPosition,
           size: size ?? Vector2(24, 32),                    // 3:4 비율 (말한대로 24x32로 맞춤)
           velocity: velocity ?? Vector2(0, 160),             
-          spritePath: 'ally_skin/sugar_cream.png',          // 고정 스킨 경로
+          spritePath: Map1Assets.sugarCreamSkin,          // 고정 스킨 경로
           hitboxShape: hitboxShape,                         // 필요시 rect로 바꿀 수 있음
         );
 
@@ -47,7 +49,7 @@ class SugarCream extends InteractableObject with HasGameRef<Map1Game> {
     await super.onLoad();
 
     _getEffect = await FlameAudio.createPool(
-      'effects/item_get.mp3',
+      Map1Assets.itemGetSfx,
       maxPlayers: 5,
     );
   }
@@ -92,6 +94,8 @@ class SugarCream extends InteractableObject with HasGameRef<Map1Game> {
     PositionComponent other,
   ) {
     super.onCollisionStart(intersectionPoints, other);
+
+    print('[Map1SugarCream] onCollision 호출!!');
 
     // Player와 충돌했을 때만 처리
     if (other is Map1Player) {
