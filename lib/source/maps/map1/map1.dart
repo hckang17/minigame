@@ -14,6 +14,7 @@ import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map1/map1_assets_const.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 import 'package:mygame/source/maps/map_base.dart';
+import 'package:mygame/source/player_controller.dart';
 import 'package:mygame/source/player_hitbox.dart';
 import 'package:mygame/source/widget/game_text_effect.dart';
 import '../../player.dart';
@@ -47,7 +48,6 @@ class Map1Game extends BaseStageGame
     return baseAssets.merge(Map1PatternController.assets);
   }
 
-
   final Setting setting;
   final UserData userData;
   static const String mapCode = "map1";
@@ -59,10 +59,9 @@ class Map1Game extends BaseStageGame
 
   /// 플레이어
   late Map1Player player;
-  late final PlayerAbility playerAbility;
-
-  /// 조이스틱
-  // late JoystickComponent? joystick;   // 🔥 추가
+  @override
+  late final PlayerAbility playerAbility;               /// Player의 능력
+  late PlayerInputController playerInputController;     /// 🔥 Player 조작 전용 컨트롤러
 
   /// Map1에서 읽어드릴 패턴 컨트롤러로
   late Map1PatternController patternController;
@@ -99,9 +98,9 @@ class Map1Game extends BaseStageGame
   late AudioPool itemGetPool;
 
   // 📌 드래그 기반 이동용 상태 (모바일 전용)
-  Vector2? _dragStartPointer; // 드래그 시작 시 손가락 위치
-  Vector2? _dragStartPlayerPosition; // 드래그 시작 시 플레이어 위치
-  bool _isDragging = false;
+  // Vector2? _dragStartPointer; // 드래그 시작 시 손가락 위치
+  // Vector2? _dragStartPlayerPosition; // 드래그 시작 시 플레이어 위치
+  // bool _isDragging = false;
 
 
   /// 🚩 Map1이 로딩될 때 진행되는 것
@@ -142,24 +141,12 @@ class Map1Game extends BaseStageGame
       currentHp: player.currentHp,
       maxHp: player.maxHp,
     );
-    
-    // 조이스틱 생성 (오른쪽 아래) Mobile환경일때만 생성
-    // if(!kIsWeb) {
-    //   final knobPaint = Paint()..color = const Color(0xFFFFFFFF);
-    //   final backgroundPaint = Paint()..color = const Color(0x55FFFFFF);
 
-    //   joystick = JoystickComponent(
-    //     knob: CircleComponent(radius: 22, paint: knobPaint),
-    //     background: CircleComponent(radius: 40, paint: backgroundPaint),
-    //     margin: const EdgeInsets.only(
-    //       right: 40,
-    //       bottom: 40,
-    //     ),
-    //   )
-    //   ..anchor = Anchor.bottomRight;          // 오른쪽 아래 기준
-
-    //   add(joystick!);
-    // }
+    // 🔥 여기서 PlayerInputController 생성
+    playerInputController = PlayerInputController(
+      game: this,
+      player: player,
+    );
 
     // 패턴 컨트롤러 생성
     patternController = Map1PatternController(this);
@@ -181,35 +168,10 @@ class Map1Game extends BaseStageGame
       );
       elapsedTime.value = current + increment;
 
-      // 🔥 조이스틱 방향을 Player로 전달
-      // _updatePlayerByJoystick();
-
     // 패턴 업데이트만 해주면, 내부에서 적 스폰을 알아서 함
     patternController.update(dt);
     }
   }
-
-  // void _updatePlayerByJoystick() {
-  //   // 조이스틱이 없거나 아직 추가 안 됐으면 패스
-  //   if (kIsWeb || joystick == null) {
-  //     player.setPadDirection(Vector2.zero());
-  //     return;
-  //   }
-
-  //   // JoystickComponent에는 현재 입력 방향을 나타내는 delta가 있음
-  //   // (배경 중심 기준으로 knob 위치)
-  //   final delta = joystick!.delta.clone();
-
-  //   if (delta.length < 0.1) {
-  //     // 입력 거의 없음
-  //     player.setPadDirection(Vector2.zero());
-  //     return;
-  //   }
-
-  //   // -1.0 ~ 1.0 범위의 방향 벡터로 정규화
-  //   delta.normalize();
-  //   player.setPadDirection(delta);
-  // }
 
   /// 점수 추가 로직 (적 처치, 아이템 획득 등에서 사용)
   void addScore(int delta) {
@@ -260,77 +222,32 @@ class Map1Game extends BaseStageGame
     super.onRemove();
   }
 
-  // ─────────────────────────────────────────
-  // Web: 마우스 이동으로 Player 조작
-  // ─────────────────────────────────────────
   @override
   void onMouseMove(PointerHoverInfo info) {
-    if (!kIsWeb) return;
-    if (isGameOver) return;
-
-    // 1) Flutter 전체 앱 기준(global) 좌표
-    final globalPos = info.eventPosition.global; // Vector2
-
-    // 2) Game 좌표로 변환
-    final gamePos = convertGlobalToLocalCoordinate(globalPos);
-
-    // 3) Player 위치 갱신
-    player.position = gamePos;
+    // Web / GameOver 체크는 컨트롤러에서 해도 되고, 여기서 일부 해도 됨
+    playerInputController.handleMouseMove(info);
   }
 
-  // ─────────────────────────────────────────
-  // Mobile: 화면 어디서든 "상대 드래그"로 Player 조작
-  // ─────────────────────────────────────────4
   @override
   void onPanStart(DragStartInfo info) {
-    if (kIsWeb) return;       // 웹에서는 마우스 조작만 사용
-    if (isGameOver) return;
-
-    // 1) Flutter 전체 기준(global) 좌표
-    final globalPos = info.eventPosition.global;
-
-    // 2) Game 좌표로 변환
-    final gamePos = convertGlobalToLocalCoordinate(globalPos);
-
-    // 3) 드래그 시작 시점 상태 저장
-    _isDragging = true;
-    _dragStartPointer = gamePos.clone();
-    _dragStartPlayerPosition = player.position.clone();
+    playerInputController.handlePanStart(info);
   }
-
 
   @override
   void onPanUpdate(DragUpdateInfo info) {
-    if (kIsWeb) return;
-    if (!_isDragging) return;
-    if (isGameOver) return;
-
-    final globalPos = info.eventPosition.global;
-    final gamePos = convertGlobalToLocalCoordinate(globalPos);
-
-    final startPointer = _dragStartPointer;
-    final startPlayerPos = _dragStartPlayerPosition;
-    if (startPointer == null || startPlayerPos == null) return;
-
-    final delta = gamePos - startPointer;
-    player.position = startPlayerPos + delta;
+    playerInputController.handlePanUpdate(info);
   }
 
   @override
   void onPanEnd(DragEndInfo info) {
-    if (kIsWeb) return;
-    _isDragging = false;
-    _dragStartPointer = null;
-    _dragStartPlayerPosition = null;
+    playerInputController.handlePanEnd();
   }
 
   @override
   void onPanCancel() {
-    if (kIsWeb) return;
-    _isDragging = false;
-    _dragStartPointer = null;
-    _dragStartPlayerPosition = null;
+    playerInputController.handlePanEnd();
   }
+
 }
 
 // ─────────────────────────────────────────

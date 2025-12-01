@@ -13,6 +13,7 @@ import 'package:mygame/source/maps/map2/map2_assets_const.dart';
 import 'package:mygame/source/maps/map2/map2_pattern.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 import 'package:mygame/source/maps/map_base.dart';
+import 'package:mygame/source/player_controller.dart';
 import 'package:mygame/source/widget/game_text_effect.dart';
 import '../../player.dart';
 import '../../enemy.dart';
@@ -57,9 +58,7 @@ class Map2Game extends BaseStageGame
   /// 플레이어
   late Map2Player player;
   late final PlayerAbility playerAbility;
-
-  /// 조이스틱
-  late JoystickComponent? joystick;   // 🔥 추가
+  late PlayerInputController playerInputController;     /// 🔥 Player 조작 전용 컨트롤러
 
   /// Map2에서 읽어드릴 패턴 컨트롤러로
   late Map2PatternController patternController;
@@ -127,24 +126,12 @@ class Map2Game extends BaseStageGame
       currentHp: player.currentHp,
       maxHp: player.maxHp,
     );
-    
-    // 조이스틱 생성 (오른쪽 아래) Mobile환경일때만 생성
-    if(!kIsWeb) {
-      final knobPaint = Paint()..color = const Color(0xFFFFFFFF);
-      final backgroundPaint = Paint()..color = const Color(0x55FFFFFF); 
 
-      joystick = JoystickComponent(
-        knob: CircleComponent(radius: 22, paint: knobPaint),
-        background: CircleComponent(radius: 40, paint: backgroundPaint),
-        margin: const EdgeInsets.only(
-          right: 40,
-          bottom: 40,
-        ),
-      )
-      ..anchor = Anchor.bottomRight;          // 오른쪽 아래 기준
-
-      add(joystick!);
-    };
+    // 🔥 여기서 PlayerInputController 생성
+    playerInputController = PlayerInputController(
+      game: this,
+      player: player,
+    );
 
     // Map2의 패턴 컨트롤러
     patternController = Map2PatternController(this);
@@ -166,34 +153,9 @@ class Map2Game extends BaseStageGame
       );
       elapsedTime.value = current + increment;
 
-      // 🔥 조이스틱 방향을 Player로 전달
-      _updatePlayerByJoystick();
-
     // 패턴 업데이트만 해주면, 내부에서 적 스폰을 알아서 함
     patternController.update(dt);
     }
-  }
-
-  void _updatePlayerByJoystick() {
-    // 조이스틱이 없거나 아직 추가 안 됐으면 패스
-    if (kIsWeb || joystick == null) {
-      player.setPadDirection(Vector2.zero());
-      return;
-    }
-
-    // JoystickComponent에는 현재 입력 방향을 나타내는 delta가 있음
-    // (배경 중심 기준으로 knob 위치)
-    final delta = joystick!.delta.clone();
-
-    if (delta.length < 0.1) {
-      // 입력 거의 없음
-      player.setPadDirection(Vector2.zero());
-      return;
-    }
-
-    // -1.0 ~ 1.0 범위의 방향 벡터로 정규화
-    delta.normalize();
-    player.setPadDirection(delta);
   }
 
   /// 점수 추가 로직 (적 처치, 아이템 획득 등에서 사용)
@@ -234,6 +196,40 @@ class Map2Game extends BaseStageGame
     FlameAudio.play(Map2Assets.timeoutSfx, volume: sfxVolume);
 
     print('게임오버');
+  }
+
+  @override
+  void onRemove() {
+    // Game이 완전히 제거될 때 풀 정리 (선택이지만 해주면 깔끔)
+    enemyCrashPool.dispose();
+    itemGetPool.dispose();
+    super.onRemove();
+  }
+
+  @override
+  void onMouseMove(PointerHoverInfo info) {
+    // Web / GameOver 체크는 컨트롤러에서 해도 되고, 여기서 일부 해도 됨
+    playerInputController.handleMouseMove(info);
+  }
+
+  @override
+  void onPanStart(DragStartInfo info) {
+    playerInputController.handlePanStart(info);
+  }
+
+  @override
+  void onPanUpdate(DragUpdateInfo info) {
+    playerInputController.handlePanUpdate(info);
+  }
+
+  @override
+  void onPanEnd(DragEndInfo info) {
+    playerInputController.handlePanEnd();
+  }
+
+  @override
+  void onPanCancel() {
+    playerInputController.handlePanEnd();
   }
 
 }
