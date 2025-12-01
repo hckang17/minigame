@@ -85,6 +85,7 @@ flutter:
     - assets/images/enemy_skin/candy/candy_e2.png
     - assets/images/enemy_skin/cookie/cookie_e1.png
     - assets/images/ui/information_board.png
+    - assets/images/ui/background/background_bg1.jpg
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

@@ -70,7 +70,7 @@ class Map2Game extends BaseStageGame
   /// 플레이어 HP 비율 (0.0 ~ 1.0)
   final ValueNotifier<double> playerHpRatio = ValueNotifier(1.0);
 
-  /// 🔥 HP 숫자 노출용
+  /// 🔥 HP 숫자 노출용 
   final ValueNotifier<int> playerCurrentHp = ValueNotifier(0);
   final ValueNotifier<int> playerMaxHp = ValueNotifier(0);
 
@@ -134,7 +134,7 @@ class Map2Game extends BaseStageGame
     );
 
     // Map2의 패턴 컨트롤러
-    patternController = Map2PatternController(this);
+    patternController = Map2PatternController(this); 
 
     // 초기 HP 비율 세팅
     playerHpRatio.value = 1.0;

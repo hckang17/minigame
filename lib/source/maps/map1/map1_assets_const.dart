@@ -8,6 +8,7 @@ class Map1Assets {
   static const String candyE1Skin = 'enemy_skin/candy/candy_e1.png';
   static const String candyE2Skin = 'enemy_skin/candy/candy_e2.png';
   static const String sugarCreamSkin = 'ally_skin/sugar_cream.png';
+  static const String backgroundImg = 'ui/background/background_bg1.jpg';
   
   static const String cookieE1Skin = 'enemy_skin/cookie/cookie_e1.png';
   // 나중에 이미지도 추가 가능

@@ -34,11 +34,11 @@ class Map1Game extends BaseStageGame
   static const MapAssets baseAssets = MapAssets(
     imageAssets: [
       // Map1이 직접 로드하는 배경/오브젝트 이미지가 있다면 여기 추가
-      // 예: 'backgrounds/map1_bg.png',
+      Map1Assets.backgroundImg,
     ],
     audioAssets: [
       Map1Assets.bgm,
-      'effects/timeout.mp3',
+      Map1Assets.timeoutSfx,
     ],
   );
 
@@ -47,6 +47,26 @@ class Map1Game extends BaseStageGame
     // baseAssets + 패턴컨트롤러에서 쓰는 enemy assets
     return baseAssets.merge(Map1PatternController.assets);
   }
+
+  // 🔹 Map1 전용 배경 이미지 경로
+  @override
+  String? get backgroundPath => Map1Assets.backgroundImg;
+  // 실제 경로에 맞게 수정해줘.
+  // 예: 'backgrounds/map1_bg.png' or 'map1/map1_bg.png' 등
+
+  // 🔹 Map1에서는 배경이 살짝 좌우로 흔들리게
+  @override
+  bool get enableBackgroundMotion => true;
+
+  // 속도 (0.5 ~ 1.0 정도가 무난)
+  @override
+  double get backgroundMotionSpeed => 0.6;
+
+  // 잘리지 않는 최대 범위 중 몇 %까지 쓸지 (0.0~1.0)
+  // 너무 크면 왔다갔다가 조금 과해보일 수 있으니 0.5 정도도 괜찮음
+  @override
+  double get backgroundMotionAmplitudeFactor => 0.6;
+
 
   final Setting setting;
   final UserData userData;
@@ -73,6 +93,7 @@ class Map1Game extends BaseStageGame
   final ValueNotifier<int> score = ValueNotifier(0);
 
   /// 플레이어 HP 비율 (0.0 ~ 1.0)
+  @override
   final ValueNotifier<double> playerHpRatio = ValueNotifier(1.0);
 
   /// 🔥 HP 숫자 노출용
@@ -97,12 +118,6 @@ class Map1Game extends BaseStageGame
   late AudioPool enemyCrashPool;
   late AudioPool itemGetPool;
 
-  // 📌 드래그 기반 이동용 상태 (모바일 전용)
-  // Vector2? _dragStartPointer; // 드래그 시작 시 손가락 위치
-  // Vector2? _dragStartPlayerPosition; // 드래그 시작 시 플레이어 위치
-  // bool _isDragging = false;
-
-
   /// 🚩 Map1이 로딩될 때 진행되는 것
   @override
   Future<void> onLoad() async {
@@ -121,7 +136,7 @@ class Map1Game extends BaseStageGame
 
     itemGetPool = await FlameAudio.createPool(
       Map1Assets.itemGetSfx,
-      maxPlayers: 5,
+      maxPlayers: 10,
     );
 
     // 현재 유저가 장착하고 있는 playerSkin을 읽어온다.
@@ -208,7 +223,7 @@ class Map1Game extends BaseStageGame
 
     // 🔊 게임오버 효과음 1회 재생
     // 경로는 프로젝트에 맞게 조정해줘 (예: 'bgm/gameover.mp3' or 'effects/gameover.mp3')
-    FlameAudio.play('effects/timeout.mp3', volume: sfxVolume);
+    FlameAudio.play(Map1Assets.timeoutSfx, volume: sfxVolume);
 
     print('게임오버');
   }
