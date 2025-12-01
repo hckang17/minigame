@@ -84,6 +84,14 @@ abstract class BaseStageGame extends FlameGame {
     add(_background!);
   }
 
+  /// 게임(스테이지)이 실제로 시작되었는지 여부
+  bool isStageStarted = false;
+
+  /// GamePage에서 타이핑 끝난 후 호출
+  void startStage() {
+    isStageStarted = true;
+  }
+
   /// 화면 사이즈가 바뀌었을 때(웹 리사이즈 등) 배경도 다시 맞춰준다.
   @override
   void onGameResize(Vector2 canvasSize) {
@@ -112,12 +120,11 @@ abstract class BaseStageGame extends FlameGame {
     super.update(dt);
 
     // 배경 좌우 움직임 (선택 사항)
-    if (enableBackgroundMotion && _background != null && _bgMaxOffsetX > 0) {
+    // ✅ 스테이지 시작 후에만 배경을 움직인다
+    if (isStageStarted && enableBackgroundMotion && _background != null && _bgMaxOffsetX > 0) {
       _bgTime += dt;
-
       final amplitude = _bgMaxOffsetX * backgroundMotionAmplitudeFactor;
       final offsetX = math.sin(_bgTime * backgroundMotionSpeed) * amplitude;
-
       _background!.position = size / 2 + Vector2(offsetX, 0);
     }
   }

@@ -55,7 +55,7 @@ class _GamePageState extends ConsumerState<GamePage> {
   Timer? _typingTimer;
 
   // 한 글자 출력마다의 간격
-  static const Duration _charDelay = Duration(milliseconds: 20);
+  static const Duration _charDelay = Duration(milliseconds: 60);
   // 타이핑이 끝난 뒤, 실제 게임 시작까지 기다릴 추가 시간
   static const Duration _afterTypingDelay = Duration(seconds: 3);
 
@@ -81,7 +81,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     game = _mapDef.createGame(setting, userData);
 
     // 🔥 일단 게임 엔진을 멈춰둔다 (타이핑 끝나고 시작할 것)
-    game.pauseEngine();
+    // game.pauseEngine();
 
     // 🔥 규칙 텍스트 타이핑 애니메이션 시작
     _startTypingAnimation();
@@ -116,7 +116,8 @@ class _GamePageState extends ConsumerState<GamePage> {
             volume: _sfxVolume,
           );
 
-          game.resumeEngine(); // 🔥 실제 게임 시작
+          // game.resumeEngine(); // 🔥 실제 게임 시작
+          game.startStage();
         });
         return;
       }

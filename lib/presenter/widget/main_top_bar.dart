@@ -16,7 +16,7 @@ class MainTopBar extends ConsumerWidget {
     return Container(
       height: 70.h,
       padding: EdgeInsets.symmetric(horizontal: 12.w),
-      color: Colors.white.withOpacity(0.75),
+      color: Colors.white.withOpacity(1),
       child: Row(
         children: [
           /// ─ Left Zone : Nickname + Gold + Diamonds + EXP

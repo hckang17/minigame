@@ -31,7 +31,7 @@ class Map2Game extends BaseStageGame
   static const MapAssets baseAssets = MapAssets(
     imageAssets: [
       // Map2이 직접 로드하는 배경/오브젝트 이미지가 있다면 여기 추가
-      // 예: 'backgrounds/Map2_bg.png',
+      Map2Assets.backgroundImg,
     ],
     audioAssets: [
       Map2Assets.bgm,
@@ -45,11 +45,30 @@ class Map2Game extends BaseStageGame
     return baseAssets.merge(Map2PatternController.assets);
   }
 
+  // 🔹 Map1 전용 배경 이미지 경로
+  @override
+  String? get backgroundPath => Map2Assets.backgroundImg;
+  // 실제 경로에 맞게 수정해줘.
+  // 예: 'backgrounds/map1_bg.png' or 'map1/map1_bg.png' 등
 
+  // 🔹 Map1에서는 배경이 살짝 좌우로 흔들리게
+  @override
+  bool get enableBackgroundMotion => true;
+
+  // 속도 (0.5 ~ 1.0 정도가 무난)
+  @override
+  double get backgroundMotionSpeed => 0.6;
+
+  // 잘리지 않는 최대 범위 중 몇 %까지 쓸지 (0.0~1.0)
+  // 너무 크면 왔다갔다가 조금 과해보일 수 있으니 0.5 정도도 괜찮음
+  @override
+  double get backgroundMotionAmplitudeFactor => 0.6;
+
+ 
   final Setting setting;
   final UserData userData;
   static const String mapCode = "map2";
-
+ 
   // ───────── Map2 Setting변수 
   late double bgmVolume;    // bgm 볼륨
   late double sfxVolume;    // 효과음 볼륨
@@ -57,7 +76,7 @@ class Map2Game extends BaseStageGame
 
   /// 플레이어
   late Map2Player player;
-  late final PlayerAbility playerAbility;
+  late final PlayerAbility playerAbility; 
   late PlayerInputController playerInputController;     /// 🔥 Player 조작 전용 컨트롤러
 
   /// Map2에서 읽어드릴 패턴 컨트롤러로
@@ -145,7 +164,7 @@ class Map2Game extends BaseStageGame
   void update(double dt) {
     super.update(dt);
 
-    if (!isGameOver) {
+    if (!isGameOver && isStageStarted) {
       // ⏱ 공식 타이머 업데이트 (UI와 게임 로직에서 같이 사용)
       final current = elapsedTime.value;
       final increment = Duration(

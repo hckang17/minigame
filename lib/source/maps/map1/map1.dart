@@ -175,7 +175,7 @@ class Map1Game extends BaseStageGame
   void update(double dt) {
     super.update(dt);
 
-    if (!isGameOver) {
+    if (!isGameOver && isStageStarted) {
       // ⏱ 공식 타이머 업데이트 (UI와 게임 로직에서 같이 사용)
       final current = elapsedTime.value;
       final increment = Duration(

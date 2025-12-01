@@ -9,6 +9,8 @@ class Map2Assets {
   static const String candyE2Skin = 'enemy_skin/candy/candy_e2.png';
   static const String sugarCreamSkin = 'ally_skin/sugar_cream.png';
   static const String cookieE1Skin = 'enemy_skin/cookie/cookie_e1.png';
+  static const String backgroundImg = 'ui/background/background_bg1.jpg';
+
 
   // 나중에 이미지도 추가 가능
   // static const String background = 'backgrounds/map2_bg.png';
