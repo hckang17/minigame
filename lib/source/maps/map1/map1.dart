@@ -16,7 +16,7 @@ import 'package:mygame/source/maps/map_common_assets.dart';
 import 'package:mygame/source/maps/map_base.dart';
 import 'package:mygame/source/player_controller.dart';
 import 'package:mygame/source/player_hitbox.dart';
-import 'package:mygame/source/widget/game_text_effect.dart';
+import 'package:mygame/presenter/widget/game_text_effect.dart';
 import '../../player.dart';
 import '../../enemy.dart';
 import 'package:flame_audio/flame_audio.dart';

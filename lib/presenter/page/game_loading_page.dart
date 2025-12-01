@@ -11,7 +11,7 @@ import 'package:mygame/provider/userDataProvider.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 import 'package:mygame/source/maps/map_definition.dart';
 import 'package:mygame/source/maps/map_register.dart';
-import 'package:mygame/view/page/game_page.dart';
+import 'package:mygame/presenter/page/game_page.dart';
 
 class GameLoadingPage extends ConsumerStatefulWidget {
   const GameLoadingPage({

@@ -6,7 +6,7 @@ import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
 import 'package:mygame/source/maps/map1/map1_assets_const.dart';
 import 'package:mygame/source/player_hitbox.dart';
-import 'package:mygame/source/widget/game_text_effect.dart';
+import 'package:mygame/presenter/widget/game_text_effect.dart';
 
 /// 🍰 Map1 전용 플러스 아이템: SugarCream
 /// - 아래로 떨어지면서 좌우로 흔들흔들 회전

@@ -14,12 +14,12 @@ import 'package:mygame/source/maps/map_base.dart';
 import 'package:mygame/source/maps/map_definition.dart';
 import 'package:mygame/source/maps/map_register.dart';
 
-import 'package:mygame/source/widget/game_hp_bar.dart';
-import 'package:mygame/source/widget/game_scoreboard_widget.dart';
-import 'package:mygame/source/widget/game_timer_widget.dart';
-import 'package:mygame/source/widget/ingame_top_bar.dart';
-import 'package:mygame/source/widget/gameover_overlay.dart';
-import 'package:mygame/source/widget/rule_overlay.dart';
+import 'package:mygame/presenter/widget/game_hp_bar.dart';
+import 'package:mygame/presenter/widget/game_scoreboard_widget.dart';
+import 'package:mygame/presenter/widget/game_timer_widget.dart';
+import 'package:mygame/presenter/widget/ingame_top_bar.dart';
+import 'package:mygame/presenter/widget/gameover_overlay.dart';
+import 'package:mygame/presenter/widget/rule_overlay.dart';
 
 /*
   실제로 게임이 작동하는 부분

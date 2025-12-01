@@ -6,7 +6,7 @@ import 'package:mygame/model/skin.dart';
 
 import 'package:mygame/provider/settingDataProvider.dart';
 import 'package:mygame/provider/userDataProvider.dart';
-import 'package:mygame/source/widget/main_top_bar.dart';
+import 'package:mygame/presenter/widget/main_top_bar.dart';
 import '../../router/app_router.dart';
 import 'package:mygame/main.dart';
 

@@ -5,7 +5,7 @@ import 'package:flame_audio/flame_audio.dart';
 import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map2/map2.dart';
 import 'package:mygame/source/maps/map2/map2_assets_const.dart';
-import 'package:mygame/source/widget/game_text_effect.dart';
+import 'package:mygame/presenter/widget/game_text_effect.dart';
 
 /// 🍰 Map2 전용 플러스 아이템: SugarCream
 /// - 아래로 떨어지면서 좌우로 흔들흔들 회전

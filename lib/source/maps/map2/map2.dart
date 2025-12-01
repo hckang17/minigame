@@ -14,14 +14,14 @@ import 'package:mygame/source/maps/map2/map2_pattern.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 import 'package:mygame/source/maps/map_base.dart';
 import 'package:mygame/source/player_controller.dart';
-import 'package:mygame/source/widget/game_text_effect.dart';
+import 'package:mygame/presenter/widget/game_text_effect.dart';
 import '../../player.dart';
 import '../../enemy.dart';
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/foundation.dart';
 
 class Map2Game extends BaseStageGame
-    with HasCollisionDetection, HasKeyboardHandlerComponents, HasGameRef, PanDetector {
+    with HasCollisionDetection, HasKeyboardHandlerComponents, HasGameRef, PanDetector, MouseMovementDetector {
   Map2Game({
     required this.setting,
     required this.userData,
@@ -247,7 +247,9 @@ class Map2Player extends Player with HasGameRef<Map2Game> {
             moveSpeed: 260,
           ),
           playerSkin: skin,
-        );
+        ) {
+          enableAutoMove = false;  
+        }
 
   @override
   void update(double dt) {
