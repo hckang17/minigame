@@ -23,7 +23,7 @@ import 'map1_pattern.dart';
 import 'package:flutter/foundation.dart';
 
 class Map1Game extends BaseStageGame
-    with HasCollisionDetection, HasKeyboardHandlerComponents, HasGameRef, PanDetector {
+    with HasCollisionDetection, HasKeyboardHandlerComponents, HasGameRef, PanDetector, MouseMovementDetector {
   Map1Game({
     required this.setting,
     required this.userData,
@@ -62,7 +62,7 @@ class Map1Game extends BaseStageGame
   late final PlayerAbility playerAbility;
 
   /// 조이스틱
-  late JoystickComponent? joystick;   // 🔥 추가
+  // late JoystickComponent? joystick;   // 🔥 추가
 
   /// Map1에서 읽어드릴 패턴 컨트롤러로
   late Map1PatternController patternController;
@@ -97,6 +97,12 @@ class Map1Game extends BaseStageGame
   /// Map1에서 사용할 sfx소스 (과부하 방지)
   late AudioPool enemyCrashPool;
   late AudioPool itemGetPool;
+
+  // 📌 드래그 기반 이동용 상태 (모바일 전용)
+  Vector2? _dragStartPointer; // 드래그 시작 시 손가락 위치
+  Vector2? _dragStartPlayerPosition; // 드래그 시작 시 플레이어 위치
+  bool _isDragging = false;
+
 
   /// 🚩 Map1이 로딩될 때 진행되는 것
   @override
@@ -138,22 +144,22 @@ class Map1Game extends BaseStageGame
     );
     
     // 조이스틱 생성 (오른쪽 아래) Mobile환경일때만 생성
-    if(!kIsWeb) {
-      final knobPaint = Paint()..color = const Color(0xFFFFFFFF);
-      final backgroundPaint = Paint()..color = const Color(0x55FFFFFF);
+    // if(!kIsWeb) {
+    //   final knobPaint = Paint()..color = const Color(0xFFFFFFFF);
+    //   final backgroundPaint = Paint()..color = const Color(0x55FFFFFF);
 
-      joystick = JoystickComponent(
-        knob: CircleComponent(radius: 22, paint: knobPaint),
-        background: CircleComponent(radius: 40, paint: backgroundPaint),
-        margin: const EdgeInsets.only(
-          right: 40,
-          bottom: 40,
-        ),
-      )
-      ..anchor = Anchor.bottomRight;          // 오른쪽 아래 기준
+    //   joystick = JoystickComponent(
+    //     knob: CircleComponent(radius: 22, paint: knobPaint),
+    //     background: CircleComponent(radius: 40, paint: backgroundPaint),
+    //     margin: const EdgeInsets.only(
+    //       right: 40,
+    //       bottom: 40,
+    //     ),
+    //   )
+    //   ..anchor = Anchor.bottomRight;          // 오른쪽 아래 기준
 
-      add(joystick!);
-    }
+    //   add(joystick!);
+    // }
 
     // 패턴 컨트롤러 생성
     patternController = Map1PatternController(this);
@@ -176,34 +182,34 @@ class Map1Game extends BaseStageGame
       elapsedTime.value = current + increment;
 
       // 🔥 조이스틱 방향을 Player로 전달
-      _updatePlayerByJoystick();
+      // _updatePlayerByJoystick();
 
     // 패턴 업데이트만 해주면, 내부에서 적 스폰을 알아서 함
     patternController.update(dt);
     }
   }
 
-  void _updatePlayerByJoystick() {
-    // 조이스틱이 없거나 아직 추가 안 됐으면 패스
-    if (kIsWeb || joystick == null) {
-      player.setPadDirection(Vector2.zero());
-      return;
-    }
+  // void _updatePlayerByJoystick() {
+  //   // 조이스틱이 없거나 아직 추가 안 됐으면 패스
+  //   if (kIsWeb || joystick == null) {
+  //     player.setPadDirection(Vector2.zero());
+  //     return;
+  //   }
 
-    // JoystickComponent에는 현재 입력 방향을 나타내는 delta가 있음
-    // (배경 중심 기준으로 knob 위치)
-    final delta = joystick!.delta.clone();
+  //   // JoystickComponent에는 현재 입력 방향을 나타내는 delta가 있음
+  //   // (배경 중심 기준으로 knob 위치)
+  //   final delta = joystick!.delta.clone();
 
-    if (delta.length < 0.1) {
-      // 입력 거의 없음
-      player.setPadDirection(Vector2.zero());
-      return;
-    }
+  //   if (delta.length < 0.1) {
+  //     // 입력 거의 없음
+  //     player.setPadDirection(Vector2.zero());
+  //     return;
+  //   }
 
-    // -1.0 ~ 1.0 범위의 방향 벡터로 정규화
-    delta.normalize();
-    player.setPadDirection(delta);
-  }
+  //   // -1.0 ~ 1.0 범위의 방향 벡터로 정규화
+  //   delta.normalize();
+  //   player.setPadDirection(delta);
+  // }
 
   /// 점수 추가 로직 (적 처치, 아이템 획득 등에서 사용)
   void addScore(int delta) {
@@ -254,6 +260,77 @@ class Map1Game extends BaseStageGame
     super.onRemove();
   }
 
+  // ─────────────────────────────────────────
+  // Web: 마우스 이동으로 Player 조작
+  // ─────────────────────────────────────────
+  @override
+  void onMouseMove(PointerHoverInfo info) {
+    if (!kIsWeb) return;
+    if (isGameOver) return;
+
+    // 1) Flutter 전체 앱 기준(global) 좌표
+    final globalPos = info.eventPosition.global; // Vector2
+
+    // 2) Game 좌표로 변환
+    final gamePos = convertGlobalToLocalCoordinate(globalPos);
+
+    // 3) Player 위치 갱신
+    player.position = gamePos;
+  }
+
+  // ─────────────────────────────────────────
+  // Mobile: 화면 어디서든 "상대 드래그"로 Player 조작
+  // ─────────────────────────────────────────4
+  @override
+  void onPanStart(DragStartInfo info) {
+    if (kIsWeb) return;       // 웹에서는 마우스 조작만 사용
+    if (isGameOver) return;
+
+    // 1) Flutter 전체 기준(global) 좌표
+    final globalPos = info.eventPosition.global;
+
+    // 2) Game 좌표로 변환
+    final gamePos = convertGlobalToLocalCoordinate(globalPos);
+
+    // 3) 드래그 시작 시점 상태 저장
+    _isDragging = true;
+    _dragStartPointer = gamePos.clone();
+    _dragStartPlayerPosition = player.position.clone();
+  }
+
+
+  @override
+  void onPanUpdate(DragUpdateInfo info) {
+    if (kIsWeb) return;
+    if (!_isDragging) return;
+    if (isGameOver) return;
+
+    final globalPos = info.eventPosition.global;
+    final gamePos = convertGlobalToLocalCoordinate(globalPos);
+
+    final startPointer = _dragStartPointer;
+    final startPlayerPos = _dragStartPlayerPosition;
+    if (startPointer == null || startPlayerPos == null) return;
+
+    final delta = gamePos - startPointer;
+    player.position = startPlayerPos + delta;
+  }
+
+  @override
+  void onPanEnd(DragEndInfo info) {
+    if (kIsWeb) return;
+    _isDragging = false;
+    _dragStartPointer = null;
+    _dragStartPlayerPosition = null;
+  }
+
+  @override
+  void onPanCancel() {
+    if (kIsWeb) return;
+    _isDragging = false;
+    _dragStartPointer = null;
+    _dragStartPlayerPosition = null;
+  }
 }
 
 // ─────────────────────────────────────────
@@ -269,7 +346,10 @@ class Map1Player extends Player with HasGameRef<Map1Game> {
             moveSpeed: 260,
           ),
           playerSkin: skin,
-        );
+        ) {
+      // ✅ Map1에서는 외부 입력(마우스/터치)로만 위치 제어
+      enableAutoMove = false;     
+    }
 
   @override
   void update(double dt) {
