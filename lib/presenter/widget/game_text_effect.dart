@@ -36,7 +36,7 @@ class DamageText extends Component with HasGameRef {
           foreground: ui.Paint()
             ..style = ui.PaintingStyle.stroke
             ..strokeWidth = 2.sp
-            ..color = ui.Color(0xFFFFFFFF),
+            ..color = const ui.Color(0xFFFFFFFF),
         ),
       ),
     );
@@ -50,8 +50,8 @@ class DamageText extends Component with HasGameRef {
         style: TextStyle(
           fontSize: 15.sp,
           fontWeight: ui.FontWeight.w800,
-          color: ui.Color.fromARGB(255, 255, 40, 40),
-          shadows: [
+          color: const ui.Color.fromARGB(255, 255, 40, 40),
+          shadows: const [
             ui.Shadow(
               offset: ui.Offset(0, 0),
               blurRadius: 6,
@@ -83,8 +83,7 @@ class DamageText extends Component with HasGameRef {
   }
 }
 
-
-/// 🔥 Score 숫자 텍스트 (Stroke + 그림자 + 위로 떠오름) 
+/// 🔥 Score 숫자 텍스트 (Stroke + 그림자 + 위로 떠오름)
 class ScorePlusText extends Component with HasGameRef {
   double _life;
   final double riseSpeed;
@@ -117,7 +116,7 @@ class ScorePlusText extends Component with HasGameRef {
           foreground: ui.Paint()
             ..style = ui.PaintingStyle.stroke
             ..strokeWidth = 1.sp
-            ..color = ui.Color(0xFFFFFFFF),
+            ..color = const ui.Color(0xFFFFFFFF),
         ),
       ),
     );
@@ -131,8 +130,8 @@ class ScorePlusText extends Component with HasGameRef {
         style: TextStyle(
           fontSize: 15.sp,
           fontWeight: ui.FontWeight.w800,
-          color: ui.Color.fromARGB(255, 0, 110, 255),
-          shadows: [
+          color: const ui.Color.fromARGB(255, 0, 110, 255),
+          shadows: const [
             ui.Shadow(
               offset: ui.Offset(0, 0),
               blurRadius: 6,
@@ -164,7 +163,7 @@ class ScorePlusText extends Component with HasGameRef {
   }
 }
 
-/// 🔥 Score 숫자 텍스트 (Stroke + 그림자 + 위로 떠오름) 
+/// 🔥 Score 숫자 텍스트 (Stroke + 그림자 + 위로 떠오름)
 class HPPlusText extends Component with HasGameRef {
   double _life;
   final double riseSpeed;
@@ -197,7 +196,7 @@ class HPPlusText extends Component with HasGameRef {
           foreground: ui.Paint()
             ..style = ui.PaintingStyle.stroke
             ..strokeWidth = 1.sp
-            ..color = ui.Color(0xFFFFFFFF),
+            ..color = const ui.Color(0xFFFFFFFF),
         ),
       ),
     );
@@ -211,8 +210,8 @@ class HPPlusText extends Component with HasGameRef {
         style: TextStyle(
           fontSize: 15.sp,
           fontWeight: ui.FontWeight.w800,
-          color: ui.Color.fromARGB(255, 13, 255, 0),
-          shadows: [
+          color: const ui.Color.fromARGB(255, 13, 255, 0),
+          shadows: const [
             ui.Shadow(
               offset: ui.Offset(0, 0),
               blurRadius: 6,

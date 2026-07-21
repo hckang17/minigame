@@ -11,7 +11,7 @@ class Equipments {
 
   /// 기본 장착 상태 (처음 시작했을 때)
   factory Equipments.initial() {
-    return Equipments(
+    return const Equipments(
       // ⚠️ PlayerSkin 쪽에 defaultSkin 같은 거 하나 정의해두는 걸 추천
       playerSkin: PlayerSkin.defaultSkin,
     );
@@ -94,7 +94,7 @@ class UserData {
 
   // 🔥 Hive 로드용 역직렬화
   factory UserData.fromJson(Map<String, dynamic> json) {
-    int _toInt(dynamic v, int defaultValue) {
+    int toInt(dynamic v, int defaultValue) {
       if (v == null) return defaultValue;
       if (v is int) return v;
       if (v is num) return v.toInt();
@@ -103,9 +103,9 @@ class UserData {
 
     return UserData(
       nickname: json['nickname'] ?? "Test01",
-      gold: _toInt(json['gold'], 10000),
-      diamonds: _toInt(json['diamonds'], 5000),
-      exp: _toInt(json['exp'], 0),
+      gold: toInt(json['gold'], 10000),
+      diamonds: toInt(json['diamonds'], 5000),
+      exp: toInt(json['exp'], 0),
       equipments: Equipments.fromJson(
         json['equipments'] as Map<String, dynamic>?,
       ),

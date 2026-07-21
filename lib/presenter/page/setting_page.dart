@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mygame/provider/settingDataProvider.dart';
+import 'package:mygame/provider/setting_data_provider.dart';
 
 class SettingPage extends ConsumerWidget {
   const SettingPage({super.key});
@@ -13,8 +13,8 @@ class SettingPage extends ConsumerWidget {
     final bgmVolume = setting.bgmVolume;
     final sfxVolume = setting.sfxVolume;
 
-    print("[SettingPage] 현재 BGM 볼륨 : $bgmVolume");
-    print("[SettingPage] 현재 SFX 볼륨 : $sfxVolume");
+    debugPrint("[SettingPage] 현재 BGM 볼륨 : $bgmVolume");
+    debugPrint("[SettingPage] 현재 SFX 볼륨 : $sfxVolume");
 
     return Scaffold(
       appBar: AppBar(
@@ -94,6 +94,14 @@ class SettingPage extends ConsumerWidget {
                 '효과음 볼륨: ${(sfxVolume * 100).round()}%',
                 style: const TextStyle(fontSize: 14),
               ),
+            ),
+            const SizedBox(height: 24),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('충돌 영역 표시'),
+              subtitle: const Text('개발 중 플레이어와 오브젝트의 히트박스를 표시합니다.'),
+              value: setting.isDebugMode,
+              onChanged: viewModel.setDebugMode,
             ),
           ],
         ),

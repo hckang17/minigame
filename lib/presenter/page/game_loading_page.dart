@@ -6,8 +6,8 @@ import 'package:flame_audio/flame_audio.dart';
 import 'package:mygame/model/setting.dart';
 import 'package:mygame/model/user_data.dart';
 
-import 'package:mygame/provider/settingDataProvider.dart';
-import 'package:mygame/provider/userDataProvider.dart';
+import 'package:mygame/provider/setting_data_provider.dart';
+import 'package:mygame/provider/user_data_provider.dart';
 import 'package:mygame/source/maps/map_common_assets.dart';
 import 'package:mygame/source/maps/map_definition.dart';
 import 'package:mygame/source/maps/map_register.dart';
@@ -55,14 +55,14 @@ class _GameLoadingPageState extends ConsumerState<GameLoadingPage> {
     required Setting setting,
     required UserData userData,
   }) async {
-    print('[GameLoadingPage] - preLoadAssets 게임에 필요한 정보를 가져옵니다...');
+    debugPrint('[GameLoadingPage] - preLoadAssets 게임에 필요한 정보를 가져옵니다...');
 
     // 1) 맵 정의에서 맵 전용 assets 가져오기
     final mapDef = MapRegistry.of(mapCode);
     final mapAssets = mapDef.assets;
 
     // 2) GamePage/게임 공통 assets
-    final commonAssets = GameCommonAssets.assets;
+    const commonAssets = GameCommonAssets.assets;
 
     // 3) 합치기 (중복 제거)
     final assets = MapAssets.combine([
@@ -82,19 +82,20 @@ class _GameLoadingPageState extends ConsumerState<GameLoadingPage> {
     int loaded = 0;
     void inc() {
       loaded++;
+      if (!mounted) return;
       setState(() {
         _progress = loaded / totalCount;
       });
     }
 
     for (final path in images) {
-      print('[GameLoadingPage] - preloadImage 이미지 path:$path 를 읽어옵니다.');
+      debugPrint('[GameLoadingPage] - preloadImage 이미지 path:$path 를 읽어옵니다.');
       await Flame.images.load(path);
       inc();
     }
 
     for (final path in audios) {
-      print('[GameLoadingPage] - preloadAudio 오디오 path:$path 를 읽어옵니다.');
+      debugPrint('[GameLoadingPage] - preloadAudio 오디오 path:$path 를 읽어옵니다.');
       await FlameAudio.audioCache.load(path);
       inc();
     }
@@ -109,6 +110,10 @@ class _GameLoadingPageState extends ConsumerState<GameLoadingPage> {
       body: FutureBuilder<void>(
         future: _loadingFuture,
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return _buildErrorUI(context, snapshot.error!);
+          }
+
           if (snapshot.connectionState == ConnectionState.done &&
               !_didNavigate) {
             _didNavigate = true;
@@ -129,7 +134,7 @@ class _GameLoadingPageState extends ConsumerState<GameLoadingPage> {
   }
 
   Widget _buildLoadingUI(BuildContext context) {
-    print('[GameLoadingBuilder] LoadingUI를 build 중입니다.');
+    debugPrint('[GameLoadingBuilder] LoadingUI를 build 중입니다.');
 
     return SafeArea(
       child: Padding(
@@ -160,6 +165,58 @@ class _GameLoadingPageState extends ConsumerState<GameLoadingPage> {
               style: const TextStyle(color: Colors.white),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorUI(BuildContext context, Object error) {
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline,
+                  color: Colors.redAccent, size: 48),
+              const SizedBox(height: 16),
+              const Text(
+                '게임 리소스를 불러오지 못했습니다.',
+                style: TextStyle(color: Colors.white, fontSize: 18),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '$error',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(height: 24),
+              Wrap(
+                spacing: 12,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('돌아가기'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        _progress = 0;
+                        _didNavigate = false;
+                        _loadingFuture = _preloadAssets(
+                          mapCode: widget.mapCode,
+                          setting: ref.read(settingProvider),
+                          userData: ref.read(userDataProvider),
+                        );
+                      });
+                    },
+                    child: const Text('다시 시도'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

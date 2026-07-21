@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mygame/provider/userDataProvider.dart';
+import 'package:mygame/provider/user_data_provider.dart';
 import 'package:mygame/router/app_router.dart';
 
 class MainTopBar extends ConsumerWidget {
@@ -16,7 +16,7 @@ class MainTopBar extends ConsumerWidget {
     return Container(
       height: 70.h,
       padding: EdgeInsets.symmetric(horizontal: 12.w),
-      color: Colors.white.withOpacity(1),
+      color: Colors.white.withValues(alpha: 1),
       child: Row(
         children: [
           /// ─ Left Zone : Nickname + Gold + Diamonds + EXP
@@ -117,7 +117,7 @@ class _CurrencyChip extends StatelessWidget {
         vertical: 3.h,
       ),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.05),
+        color: Colors.black.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(10.r),
         border: Border.all(
           color: Colors.black26,

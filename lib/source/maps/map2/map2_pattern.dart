@@ -15,7 +15,7 @@ class Map2PatternController {
       ...SugarCream.imageAssets,
     ],
     audioAssets: [
-      ...Map2Enemy.audioAssets,   // Enemy 공통 효과음
+      ...Map2Enemy.audioAssets, // Enemy 공통 효과음
       ...CookieE1Enemy.audioAssets,
       ...SugarCream.audioAssets,
     ],
@@ -70,7 +70,7 @@ class Map2PatternController {
       _sugarCreamTimer -= interval;
 
       final x = _random.nextDouble() * game.size.x;
-      _spawnSugarCream(Vector2(x, -60));  // 화면 위에서 살짝 위에서 떨어지도록
+      _spawnSugarCream(Vector2(x, -60)); // 화면 위에서 살짝 위에서 떨어지도록
     }
   }
 

@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:mygame/source/interactable_object.dart';
+import 'package:mygame/source/collectible.dart';
 
 import 'package:mygame/source/player.dart';
 import 'package:mygame/source/enemy.dart';
@@ -35,7 +36,7 @@ class PlayerCoreHitbox extends CircleHitbox {
     // 1) 이 Hitbox의 부모는 Player여야 함
     final parentComponent = parent;
     if (parentComponent is! Player) return;
-    final player = parentComponent as Player;
+    final player = parentComponent;
 
     // 2) 상대 Hitbox의 부모가 Enemy인지 확인
     final otherParent = other.parent;
@@ -75,15 +76,15 @@ class PlayerBodyHitbox extends RectangleHitbox {
 
     final parentComponent = parent;
     if (parentComponent is! Player) return;
-    final player = parentComponent as Player;
+    final player = parentComponent;
 
     final otherParent = other.parent;
 
     // 🧁 예: Enemy가 아니라 Plus 아이템(InteractableObject) 계열이라면
     if (otherParent is InteractableObject) {
-      // 나중에 Plus 전용 베이스 만들고 콜백 뽑고 싶으면
-      // 인터페이스/추상메서드로 정리 가능
-      // ex) (otherParent as PlusPickupObject).onPickup(player);
+      if (otherParent is Collectible) {
+        otherParent.collect(player, intersectionPoints);
+      }
     }
 
     // Enemy에 바디맞았을 때 특별한 처리를 하고 싶다면:

@@ -14,11 +14,12 @@ class RuleOverlay extends StatelessWidget {
     return Positioned.fill(
       child: Container(
         color: Colors.black54, // 배경 반투명
-        child: Align(  // 🔥 화면 하단에 배치
+        child: Align(
+          // 🔥 화면 하단에 배치
           alignment: Alignment.bottomCenter,
           child: Padding(
             padding: EdgeInsets.only(
-              bottom: 50.h,   // 하단 여백 조절 (필요 시 수정 가능)
+              bottom: 50.h, // 하단 여백 조절 (필요 시 수정 가능)
               left: 16.w,
               right: 16.w,
             ),

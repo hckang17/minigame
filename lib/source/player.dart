@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/collisions.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flame/flame.dart';
 
 import 'package:mygame/model/character_ability.dart';
@@ -12,8 +13,7 @@ import 'package:mygame/model/skin_ability.dart';
 // 🔥 방금 만든 Hitbox 클래스 import
 import 'player_hitbox.dart';
 
-class Player extends CircleComponent
-    with KeyboardHandler, CollisionCallbacks {
+class Player extends CircleComponent with KeyboardHandler, CollisionCallbacks {
   Player({
     PlayerAbility? baseAbility,
     required PlayerSkin playerSkin,
@@ -72,7 +72,7 @@ class Player extends CircleComponent
   Vector2 _padDirection = Vector2.zero();
 
   /// 스킨에 의해 실제로 화면에 그려질 스프라이트 컴포넌트
-  SpriteComponent? _spriteComponent;
+  PositionComponent? _spriteComponent;
 
   /// Enemy 피격용(심장부) Hitbox
   late final PlayerCoreHitbox enemyHitbox;
@@ -94,6 +94,7 @@ class Player extends CircleComponent
 
     // 1) Enemy 데미지용 코어 Hitbox (작은 원형)
     enemyHitbox = PlayerCoreHitbox(radius: radius);
+    enemyHitbox.renderShape = debugMode;
     add(enemyHitbox);
 
     // 2) (디버깅용) 코어 시각화 서클 - 필요 없으면 통째로 지워도 됨
@@ -107,7 +108,9 @@ class Player extends CircleComponent
       ..anchor = Anchor.center
       ..position = Vector2.zero()
       ..priority = 1; // 스프라이트 위에 그리기
-    add(hitVisual);
+    if (debugMode) {
+      add(hitVisual);
+    }
 
     // 3) Plus 아이템용 몸 전체 Hitbox (스프라이트 전체 기준)
     if (_spriteComponent != null) {
@@ -115,12 +118,14 @@ class Player extends CircleComponent
       final Vector2 spriteSize = _spriteComponent!.scaledSize;
 
       pickupHitbox = PlayerBodyHitbox(size: spriteSize);
+      pickupHitbox.renderShape = debugMode;
       add(pickupHitbox);
     } else {
       // 스킨 로딩 실패 등 예외 상황 대비 fallback
       pickupHitbox = PlayerBodyHitbox(
         size: Vector2.all(radius * 2),
       );
+      pickupHitbox.renderShape = debugMode;
       add(pickupHitbox);
     }
   }
@@ -174,9 +179,29 @@ class Player extends CircleComponent
       // Flame의 전역 이미지 캐시에서 spritePath 이미지를 로드
       final image = await Flame.images.load(_skin.spritePath);
 
-      _spriteComponent = SpriteComponent()
-        ..sprite = Sprite(image)
-        ..anchor = Anchor.center // Player의 중심 기준
+      if (_skin.isAnimated) {
+        final frameSize = Vector2(
+          _skin.frameWidth!.toDouble(),
+          _skin.frameHeight!.toDouble(),
+        );
+        final animation = SpriteAnimation.fromFrameData(
+          image,
+          SpriteAnimationData.sequenced(
+            amount: _skin.frameCount!,
+            stepTime: _skin.stepTime ?? 0.1,
+            textureSize: frameSize,
+          ),
+        );
+        _spriteComponent = SpriteAnimationComponent(
+          animation: animation,
+          size: frameSize,
+        );
+      } else {
+        _spriteComponent = SpriteComponent(sprite: Sprite(image));
+      }
+
+      _spriteComponent!
+        ..anchor = Anchor.center
         ..position = Vector2.zero()
         ..priority = 0;
 
@@ -186,7 +211,7 @@ class Player extends CircleComponent
       add(_spriteComponent!);
     } catch (e) {
       // 이미지 로딩 실패 시 디버깅용 로그 및 임시 색상 표시
-      print('[Player] 스킨 스프라이트 로딩 실패: $e');
+      debugPrint('[Player] 스킨 스프라이트 로딩 실패: $e');
       paint = Paint()..color = const Color(0xFF00FFAA);
     }
   }
@@ -196,10 +221,10 @@ class Player extends CircleComponent
   // ─────────────────────────────────────────
   void onDamageHit(int damage) {
     currentHp -= damage;
-    print('[Player] 남은 HP : $currentHp');
+    debugPrint('[Player] 남은 HP : $currentHp');
     if (currentHp <= 0) {
       currentHp = 0;
-      print('[Player] onDeath호출!!');
+      debugPrint('[Player] onDeath호출!!');
       onDeath();
     }
   }

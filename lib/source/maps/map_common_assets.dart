@@ -46,7 +46,6 @@ class GameCommonAssets {
     ],
     audioAssets: [
       'effects/game_start_echo.mp3',
-      'effects/gameover.mp3',       // 실제 파일명이 timeout.mp3면 거기에 맞춰 수정
     ],
   );
 }

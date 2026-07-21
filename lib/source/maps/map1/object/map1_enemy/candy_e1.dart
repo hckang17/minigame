@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flame/components.dart';
-import 'package:mygame/source/enemy.dart';
 import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map1/map1.dart';
 import 'package:mygame/source/maps/map1/map1_assets_const.dart';
@@ -25,16 +24,14 @@ class CandyE1Enemy extends Map1Enemy {
   );
 
   CandyE1Enemy({
-    required Vector2 initialPosition,
-    int attackPower = 1,
+    required super.initialPosition,
+    super.attackPower,
     Vector2? size,
     Vector2? velocity,
   }) : super(
-          initialPosition: initialPosition,
-          attackPower: attackPower,
           spritePath: Map1Assets.candyE1Skin,
           hitboxShape: InteractableHitboxShape.circle,
-          size: size ?? Vector2.all(32),      // PNG를 32×32로 쓰고 싶다 가정
+          size: size ?? Vector2.all(32), // PNG를 32×32로 쓰고 싶다 가정
           velocity: velocity ?? Vector2(0, 150), // 기본: 아래로 내려오기
         );
 

@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:mygame/model/skin.dart';
 
-import 'package:mygame/provider/settingDataProvider.dart';
-import 'package:mygame/provider/userDataProvider.dart';
+import 'package:mygame/provider/setting_data_provider.dart';
+import 'package:mygame/provider/user_data_provider.dart';
 import 'package:mygame/presenter/widget/main_top_bar.dart';
+import 'package:mygame/source/maps/map_register.dart';
 import '../../router/app_router.dart';
 import 'package:mygame/main.dart';
-
 
 class MainPage extends ConsumerStatefulWidget {
   const MainPage({super.key});
@@ -72,8 +72,6 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
 
   @override
   Widget build(BuildContext context) {
-    final setting = ref.watch(settingProvider);
-
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(70.h),
@@ -87,28 +85,20 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ElevatedButton(
-              onPressed: () {
-                FlameAudio.bgm.stop();
-                // 여기서 map1 code를 넘겨줘야하잖아?
-                Navigator.of(context).pushNamed(
-                  AppRoutes.game,
-                  arguments: "map1",
-                );
-              },
-              child: const Text('Map1'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                FlameAudio.bgm.stop();
-                // 여기서 map1 code를 넘겨줘야하잖아?
-                Navigator.of(context).pushNamed(
-                  AppRoutes.game,
-                  arguments: "map2",
-                );
-              },
-              child: const Text('Map2'),
-            ),
+            for (final map in MapRegistry.all)
+              Padding(
+                padding: EdgeInsets.only(bottom: 8.h),
+                child: ElevatedButton(
+                  onPressed: () {
+                    FlameAudio.bgm.stop();
+                    Navigator.of(context).pushNamed(
+                      AppRoutes.game,
+                      arguments: map.code,
+                    );
+                  },
+                  child: Text('${map.name} · ${map.mapAbstraction}'),
+                ),
+              ),
             const SizedBox(height: 16),
 
             // -----------------------------
@@ -116,7 +106,8 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
             // -----------------------------
             ElevatedButton(
               onPressed: () {
-                ref.read(userDataProvider.notifier)
+                ref
+                    .read(userDataProvider.notifier)
                     .setPlayerSkin(PlayerSkin.defaultSkin);
 
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -131,8 +122,7 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
               onPressed: () {
                 final testSkin = PlayerSkin.fromId('test_skin');
 
-                ref.read(userDataProvider.notifier)
-                    .setPlayerSkin(testSkin);
+                ref.read(userDataProvider.notifier).setPlayerSkin(testSkin);
 
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('test_skin으로 변경!')),
@@ -146,8 +136,7 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
               onPressed: () {
                 final testSkin = PlayerSkin.fromId('HPMaxSkin');
 
-                ref.read(userDataProvider.notifier)
-                    .setPlayerSkin(testSkin);
+                ref.read(userDataProvider.notifier).setPlayerSkin(testSkin);
 
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('HPMax스킨으로 변경!')),

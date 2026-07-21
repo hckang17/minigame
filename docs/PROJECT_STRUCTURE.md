@@ -33,7 +33,10 @@ main.dart
             └─ GamePage
                  ├─ Flutter HUD / Overlay
                  └─ GameWidget<BaseStageGame>
-                      └─ Map1Game 또는 Map2Game
+                      └─ ScrollingStageGame
+                           ├─ Map1Game
+                           ├─ Map2Game
+                           └─ Map3Game
                            ├─ Player + PlayerInputController
                            ├─ PatternController
                            ├─ Enemy / SugarCream
@@ -82,7 +85,7 @@ assets/
 unuse_sourcecode/                  모두 주석 처리된 이전 예제 코드
 ```
 
-`model/item.dart`, `model/item_ability.dart`, `services/calculate_reward.dart`, `presenter/page/gameover_page.dart`는 현재 빈 파일이다.
+`item.dart`/`item_ability.dart`는 아이템 정의를, `calculate_reward.dart`는 게임 종료 보상 계산을 담당한다. 사용되지 않던 빈 `gameover_page.dart`는 제거되었다.
 
 ## 4. 앱 시작과 화면 이동
 
@@ -146,13 +149,13 @@ MainPage
 |---|---|---|---|
 | `map1` | `Map1Game` | 예 | Easy 용도 |
 | `map2` | `Map2Game` | 예 | Normal 용도 |
-| `map3` | `Map2Game` | 아니요 | Hard 메타데이터만 있고 실제 구현은 Map2 재사용 |
+| `map3` | `Map3Game` | 예 | 조준형 적과 부채꼴 웨이브를 사용하는 Hard 맵 |
 
-썸네일 경로와 맵 설명은 현재 플레이스홀더 값이며 메인 화면에서 사용되지 않는다.
+맵 설명은 메인 화면의 맵 선택 버튼에 표시된다. 썸네일은 아직 선택 사항이며 현재 `null`이다.
 
 ### 맵 게임의 공통 생명주기
 
-`Map1Game`과 `Map2Game`은 구조가 거의 같다.
+세 맵은 `ScrollingStageGame`에서 공통 생명주기를 상속하고 패턴과 에셋만 개별 구현한다. `StagePlayer`, `StageEnemy`, `ScorePickup`도 화면 제한, 피격, 수집 처리를 공통화한다.
 
 1. 맵 BGM을 시작한다.
 2. 충돌음과 아이템 획득음을 `AudioPool`로 준비한다.
@@ -164,7 +167,7 @@ MainPage
 8. `isGameOverNotifier`가 바뀌면 Flutter의 `GameOverOverlay`가 나타난다.
 9. 게임 제거 시 오디오 풀을 해제한다.
 
-두 맵 모두 같은 배경 이미지를 사용하며 배경 이동 속도는 0.6, 최대 가로 여유 공간의 60% 범위로 흔들린다.
+현재 세 맵은 같은 배경 이미지를 사용하지만 난이도에 따라 배경 이동 속도와 진폭이 다르다.
 
 ## 6. 플레이어, 입력, 충돌
 
@@ -176,7 +179,7 @@ MainPage
 최종 능력치 = 맵 전용 기본 능력치 + SkinAbility
 ```
 
-Map1/Map2의 기본 능력치는 HP 10, 이동 속도 260이다. 스킨 데이터는 다음과 같다.
+Map1은 HP 10/속도 260, Map2는 HP 10/속도 270, Map3는 HP 8/속도 290을 기본으로 한다. 스킨 데이터는 다음과 같다.
 
 | 스킨 ID | 이미지 | 주요 보너스 |
 |---|---|---|
@@ -237,9 +240,21 @@ Map2의 현재 적 스폰은 Cookie E1만 활성화되어 있다. SugarCream은 
 
 패턴 코드에는 Candy 선택용 분기 흔적이 있지만 해당 case는 주석 처리되어 현재는 실행되지 않는다.
 
+### Map 3
+
+Map3는 HP가 낮고 이동 속도가 빠른 Hard 전용 플레이어와 다음 독립 패턴을 사용한다.
+
+| 시간 | 패턴 |
+|---|---|
+| 0~12초 | 화면 25%/75% 레인을 번갈아 가로지르는 회전 Candy |
+| 12~30초 | 생성 순간의 플레이어 위치를 향하는 큰 Cookie |
+| 30초 이후 | 중앙 상단에서 9개의 Candy가 부채꼴로 퍼지는 반복 웨이브 |
+
+SugarCream은 0.35초 간격, 더 빠른 낙하 속도로 계속 생성된다.
+
 ### 수집물
 
-두 맵의 `SugarCream`은 아래로 이동하면서 약 ±30도로 흔들린다. 플레이어와 충돌하면 의도상 다음을 수행한다.
+세 맵의 `SugarCream`은 공통 `ScorePickup`을 사용해 아래로 이동하면서 약 ±30도로 흔들린다. 플레이어와 충돌하면 다음을 수행한다.
 
 - 점수 +1
 - 아이템 획득음 재생
@@ -250,14 +265,15 @@ Map2의 현재 적 스폰은 Cookie E1만 활성화되어 있다. SugarCream은 
 
 `GamePage`는 Flame 캔버스 위에 Flutter 위젯을 `Stack`으로 배치한다.
 
-- 상단 바: 닉네임, 골드, 다이아몬드, 맵 이름, Pause 버튼
+- 상단 바: 닉네임, 골드, 다이아몬드, 맵 이름, Pause/Resume 버튼
 - 게임 영역 상단: 경과 시간과 6자리 점수
 - 하단 바: 현재 HP/최대 HP와 비율 바, 피격 시 짧은 붉은 플래시
 - 규칙 오버레이: 정보판 이미지 위에 맵 규칙을 60ms마다 한 글자씩 표시
 - 게임 오버 오버레이: 생존 시간, 점수, 골드/경험치 보상, 홈 버튼
+- 일시정지 오버레이: 계속하기와 메인으로 나가기 버튼
 - Flame 텍스트 효과: 피해, 점수, HP 증가용 텍스트가 위로 떠오른 뒤 약 0.8초 후 제거
 
-Pause 버튼은 현재 `pauseEngine()`만 호출하며 재개 버튼이나 일시정지 메뉴는 아직 없다.
+앱이 백그라운드로 전환될 때도 게임은 자동으로 일시정지된다.
 
 ## 9. 상태 관리와 저장
 
@@ -307,54 +323,31 @@ Flame 경로는 `assets/` 접두사를 생략한다. 예를 들어 코드의 `bg
   → GameLoadingPage에서 순차 프리로드
 ```
 
-Map1은 `bgm_1.mp3`, Map2는 `bgm_3.mp3`, 메인 화면은 `waitroom.mp3`를 사용한다. `bgm_2.mp3`와 일부 crash 효과음은 pubspec에는 등록되어 있지만 현재 활성 코드에서는 사용되지 않는다.
+Map1은 `bgm_1.mp3`, Map2는 `bgm_3.mp3`, Map3는 `bgm_2.mp3`, 메인 화면은 `waitroom.mp3`를 사용한다.
 
 ## 11. 현재 구현 상태와 주의점
 
-정적 분석은 `dart analyze lib` 기준 컴파일 오류 없이 완료되었으며, 사용하지 않는 import/변수, `print` 사용, deprecated `withOpacity`, 네이밍 등 경고·정보 132건이 보고된다. 자동 테스트 코드는 현재 없다.
+초기 분석에서 발견한 런타임/구조 문제는 `IMPROVEMENTS_2026-07-21.md`의 내용대로 반영되었다. 보상, 설정 직렬화, 등록 에셋 존재 여부를 검사하는 자동 테스트도 추가되었다.
 
-실행 또는 확장 전에 확인할 핵심 항목은 다음과 같다.
+현재 남은 확장 과제는 다음과 같다.
 
-1. **게임 로딩을 막을 수 있는 누락 에셋**  
-   `GameCommonAssets`가 `effects/gameover.mp3`를 프리로드하지만 실제 파일과 `pubspec.yaml` 등록이 없다. 맵 자체는 게임 오버 시 `effects/timeout.mp3`를 사용하므로 공통 목록을 수정하지 않으면 게임 로딩 단계에서 예외가 날 수 있다.
+1. 맵 썸네일 에셋과 전용 배경 이미지는 아직 없다.
+2. 플레이어 애니메이션은 가로 한 줄 스프라이트시트만 메타데이터로 바로 지원한다. 상태별 애니메이션은 추가 구현이 필요하다.
+3. 현재 보상은 생존 시간과 스킨 능력치만 사용하며 점수는 보상 공식에 포함되지 않는다.
+4. 로그가 `print` 중심이므로 출시 전 구조화된 로깅 및 release 비활성화 정책을 적용하는 것이 좋다.
+5. 한국어 문자열과 주석은 UTF-8로 유지해야 한다.
 
-2. **Pause에서 복귀할 방법이 없음**  
-   Pause 버튼은 엔진을 멈추기만 하고 재개 UI를 띄우지 않는다.
-
-3. **Map3는 독립 구현이 아님**  
-   레지스트리에는 존재하지만 메인 화면 선택 버튼이 없고 Map2 게임/에셋을 그대로 생성한다.
-
-4. **키보드 이동이 비활성 상태**  
-   공통 키보드 코드는 있으나 두 맵 플레이어 모두 자동 이동을 꺼서 방향키/WASD가 적용되지 않는다.
-
-5. **보너스 Notifier가 임시 구현**  
-   Map1/Map2의 `bonusGold`, `bonusExp` getter는 호출할 때마다 새 `ValueNotifier(0)`을 반환하고 실제 UI/보상 흐름에서 사용되지 않는다.
-
-6. **설정의 debug 필드는 보존되지 않음**  
-   `Setting.copyWith()`에서 값을 전달하지 않으면 기존 값이 아니라 `false`로 돌아가며 Hive JSON에도 포함되지 않는다.
-
-7. **수집 충돌 경로 점검 필요**  
-   플레이어 몸체 히트박스는 `InteractableObject` 충돌을 감지하지만 픽업 처리가 비어 있고, SugarCream 쪽은 충돌 상대가 맵 전용 Player일 때만 획득 처리한다. Flame의 자식 히트박스 콜백 전달 결과가 기대한 타입인지 실제 플레이 테스트로 확인할 필요가 있다.
-
-8. **중복 코드가 많음**  
-   Map1/Map2의 게임, 플레이어, 적, SugarCream 구현이 대부분 복제되어 있어 공통 수정 누락 위험이 있다.
-
-9. **빈 도메인 파일과 플레이스홀더가 존재함**  
-   아이템/보상 서비스/별도 게임오버 페이지는 아직 구현되지 않았고 맵 썸네일과 설명도 임시 값이다.
-
-10. **텍스트 인코딩 확인 필요**  
-    소스의 한국어 문자열과 주석 자체는 UTF-8로 읽히지만, 콘솔이나 편집기 인코딩 설정에 따라 깨져 보일 수 있다. 저장 시 UTF-8을 유지해야 한다.
+외부 에셋 적용 절차는 `ITCH_IO_ASSET_GUIDE.md`를 참고한다.
 
 ## 12. 새 맵 또는 오브젝트 추가 지점
 
 ### 새 맵
 
-1. `BaseStageGame`을 구현하는 맵 게임 클래스를 만든다.
+1. `ScrollingStageGame`을 상속하는 맵 게임 클래스를 만든다.
 2. 맵 전용 에셋 상수와 `collectAssets()`를 만든다.
 3. 시간 기반 `PatternController`를 구현한다.
 4. `MapRegistry`에 `MapDefinition`과 게임 팩토리를 등록한다.
-5. 메인 화면에 해당 `mapCode`를 넘기는 진입 UI를 추가한다.
-6. 모든 에셋을 `pubspec.yaml`에도 등록한다.
+5. 모든 에셋을 `pubspec.yaml`에도 등록한다. 메인 화면은 `MapRegistry.all`을 사용하므로 등록된 맵을 자동 노출한다.
 
 ### 새 적
 
@@ -367,4 +360,3 @@ Map1은 `bgm_1.mp3`, Map2는 `bgm_3.mp3`, 메인 화면은 `waitroom.mp3`를 사
 ### 새 수집물
 
 `InteractableObject`를 상속하고 충돌 시 점수/HP/재화 등 효과를 적용한다. 현재 분리된 `PlayerBodyHitbox`를 이용해 공격 판정과 수집 판정을 독립적으로 유지하는 것이 기존 설계와 맞는다.
-

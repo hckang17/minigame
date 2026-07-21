@@ -69,8 +69,8 @@ class _GameHpBarState extends State<GameHpBar> {
             width: 1.sw,
             height: 40.h,
             color: _flash
-                ? Colors.red.withOpacity(0.4)     // 🔥 Flash 색상
-                : Colors.black.withOpacity(0.9),  // 기본 배경
+                ? Colors.red.withValues(alpha: 0.4) // 🔥 Flash 색상
+                : Colors.black.withValues(alpha: 0.9), // 기본 배경
 
             padding: EdgeInsets.symmetric(
               horizontal: 8.w,
@@ -84,7 +84,7 @@ class _GameHpBarState extends State<GameHpBar> {
                   width: double.infinity,
                   height: 40.h,
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.25),
+                    color: Colors.red.withValues(alpha: 0.25),
                   ),
                 ),
 
@@ -111,7 +111,7 @@ class _GameHpBarState extends State<GameHpBar> {
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 10.sp,
-                    shadows: [
+                    shadows: const [
                       Shadow(
                         color: Colors.black,
                         blurRadius: 3,

@@ -1,5 +1,6 @@
 // lib/provider/user_data_provider.dart
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mygame/model/skin.dart';
 import 'package:mygame/model/user_data.dart';
@@ -19,25 +20,25 @@ class UserDataNotifier extends StateNotifier<UserData> {
   /// 🔥 앱 시작 시 Hive에서 UserData 한 번 로드
   Future<void> _loadFromHive() async {
     if (!HiveService.checkHive()) {
-      print('[userDataProvider] Hive 박스가 아직 열리지 않음. (load skip)');
+      debugPrint('[userDataProvider] Hive 박스가 아직 열리지 않음. (load skip)');
       return;
     }
 
     final loaded = await HiveService.loadUserData();
     state = loaded;
-    print('[userDataProvider] Hive에서 UserData 로드 완료: $state');
+    debugPrint('[userDataProvider] Hive에서 UserData 로드 완료: $state');
   }
 
   /// 🔥 현재 state를 Hive에 저장
   Future<void> _saveToHive() async {
     if (!HiveService.checkHive()) {
-      print('[userDataProvider] Hive 박스가 열리지 않아 저장 건너뜀.');
+      debugPrint('[userDataProvider] Hive 박스가 열리지 않아 저장 건너뜀.');
       return;
     }
 
     final ok = await HiveService.saveUserData(state);
     if (!ok) {
-      print('[userDataProvider] UserData 저장 실패...');
+      debugPrint('[userDataProvider] UserData 저장 실패...');
     }
   }
 
@@ -51,28 +52,28 @@ class UserDataNotifier extends StateNotifier<UserData> {
       ),
     );
     _saveToHive();
-    print("[userDataProvider] PlayerSkin 변경: ${skin.id}");
+    debugPrint("[userDataProvider] PlayerSkin 변경: ${skin.id}");
   }
 
   // 닉네임 변경
   void setNickname(String nickname) {
     state = state.copyWith(nickname: nickname);
     _saveToHive(); // 🔥 변경될 때마다 저장
-    print("[userDataProvider] 닉네임 변경: $nickname");
+    debugPrint("[userDataProvider] 닉네임 변경: $nickname");
   }
 
   // 골드 변경 (직접 세팅)
   void setGold(int gold) {
     state = state.copyWith(gold: gold);
     _saveToHive();
-    print("[userDataProvider] Gold 변경: $gold");
+    debugPrint("[userDataProvider] Gold 변경: $gold");
   }
 
   // 골드 증감 (아이템 구매, 보상 수령 등에 사용하면 좋음)
   void addGold(int amount) {
     state = state.copyWith(gold: state.gold + amount);
     _saveToHive();
-    print(
+    debugPrint(
       "[userDataProvider] Gold 증감: $amount → 현재 Gold: ${state.gold}",
     );
   }
@@ -81,14 +82,14 @@ class UserDataNotifier extends StateNotifier<UserData> {
   void setDiamonds(int diamonds) {
     state = state.copyWith(diamonds: diamonds);
     _saveToHive();
-    print("[userDataProvider] Diamonds 변경: $diamonds");
+    debugPrint("[userDataProvider] Diamonds 변경: $diamonds");
   }
 
   // 다이아 증감
   void addDiamonds(int amount) {
     state = state.copyWith(diamonds: state.diamonds + amount);
     _saveToHive();
-    print(
+    debugPrint(
       "[userDataProvider] Diamonds 증감: $amount → 현재 Diamonds: ${state.diamonds}",
     );
   }
@@ -97,14 +98,14 @@ class UserDataNotifier extends StateNotifier<UserData> {
   void setExp(int exp) {
     state = state.copyWith(exp: exp);
     _saveToHive();
-    print("[userDataProvider] Exp 변경: $exp");
+    debugPrint("[userDataProvider] Exp 변경: $exp");
   }
 
   // 경험치 증가 (게임 결과 적용 시 쓰기 좋음)
   void addExp(int amount) {
     state = state.copyWith(exp: state.exp + amount);
     _saveToHive();
-    print(
+    debugPrint(
       "[userDataProvider] Exp 증가: +$amount → 현재 Exp: ${state.exp}",
     );
   }

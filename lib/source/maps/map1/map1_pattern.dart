@@ -43,8 +43,8 @@ class Map1PatternController {
 
     if (time < 18) {
       _phase1(dt);
-    } else if(time < 24) {
-      _phase_rest(dt);
+    } else if (time < 24) {
+      _phaseRest(dt);
     } else if (time < 43) {
       _phase2(dt);
     } else if (time < 59) {
@@ -66,11 +66,10 @@ class Map1PatternController {
       _sugarTimer -= sugarInterval;
 
       final x = _random.nextDouble() * game.size.x;
-      game.add(
-        SugarCream(
-          initialPosition: Vector2(x, -200),
-          velocity: Vector2(0, 200),
-        ));
+      game.add(SugarCream(
+        initialPosition: Vector2(x, -200),
+        velocity: Vector2(0, 200),
+      ));
     }
   }
 
@@ -88,20 +87,20 @@ class Map1PatternController {
 
     // final type = _random.nextInt(2); // CandyE1 / CookieE1 only
 
-      game.add(CandyE1Enemy(
-        initialPosition: pos,
-        attackPower: 1,
-        velocity: Vector2(0, 160),
-      ));
-      final s = _random.nextDouble() * 60 + 40;
+    game.add(CandyE1Enemy(
+      initialPosition: pos,
+      attackPower: 1,
+      velocity: Vector2(0, 160),
+    ));
+    final s = _random.nextDouble() * 60 + 40;
     x = _random.nextDouble() * game.size.x;
     pos = Vector2(x, -200);
-      game.add(CookieE1Enemy(
-        initialPosition: pos,
-        size: Vector2(s, s),
-        attackPower: 3,
-        velocity: Vector2(0, 160),
-      ));
+    game.add(CookieE1Enemy(
+      initialPosition: pos,
+      size: Vector2(s, s),
+      attackPower: 3,
+      velocity: Vector2(0, 160),
+    ));
   }
 
   // ----------------------------------------------------------------------
@@ -116,25 +115,23 @@ class Map1PatternController {
     double x = _random.nextDouble() * game.size.x;
     var pos = Vector2(x, -200);
 
-    final type = _random.nextInt(2);
-
     // if (type == 0) {
-      final dx = _random.nextBool() ? 30.0 : -30.0;
-      game.add(CandyE1Enemy(
-        initialPosition: pos,
-        attackPower: 1,
-        velocity: Vector2(dx, 160),
-      ));
+    final dx = _random.nextBool() ? 30.0 : -30.0;
+    game.add(CandyE1Enemy(
+      initialPosition: pos,
+      attackPower: 1,
+      velocity: Vector2(dx, 160),
+    ));
     // } else {
     final s = _random.nextDouble() * 80 + 40;
     x = _random.nextDouble() * game.size.x;
     pos = Vector2(x, -200);
-      game.add(CookieE1Enemy(
-        initialPosition: pos,
-        size: Vector2(s, s),
-        attackPower: 3,
-        velocity: Vector2(0, 160),
-      ));
+    game.add(CookieE1Enemy(
+      initialPosition: pos,
+      size: Vector2(s, s),
+      attackPower: 3,
+      velocity: Vector2(0, 160),
+    ));
     // }
   }
 
@@ -153,27 +150,27 @@ class Map1PatternController {
     // final type = _random.nextInt(3);
 
     // if (type == 0) {
-      game.add(CandyE1Enemy(
-        initialPosition: pos,
-        attackPower: 1,
-        velocity: Vector2(0, 160),
-      ));
+    game.add(CandyE1Enemy(
+      initialPosition: pos,
+      attackPower: 1,
+      velocity: Vector2(0, 160),
+    ));
     // } else if (type == 1) {
     final s = _random.nextDouble() * 60 + 40;
     x = _random.nextDouble() * game.size.x;
     pos = Vector2(x, -200);
-      game.add(CookieE1Enemy(
-        initialPosition: pos,
-        size: Vector2(s, s),
-        attackPower: 3,
-        velocity: Vector2(0, 160),
-      ));
+    game.add(CookieE1Enemy(
+      initialPosition: pos,
+      size: Vector2(s, s),
+      attackPower: 3,
+      velocity: Vector2(0, 160),
+    ));
     // } else {
-      game.add(CandyE2Enemy(
-        initialPosition: pos,
-        attackPower: 5,
-        velocity: Vector2(0, 300),
-      ));
+    game.add(CandyE2Enemy(
+      initialPosition: pos,
+      attackPower: 5,
+      velocity: Vector2(0, 300),
+    ));
     // }
   }
 
@@ -190,7 +187,7 @@ class Map1PatternController {
   // ----------------------------------------------------------------------
   // PHASE Rest - 휴식 타임
   // ----------------------------------------------------------------------
-  void _phase_rest(double dt) {
+  void _phaseRest(double dt) {
     // 스폰 없음
     // Enemy 스폰 없음
   }
@@ -210,32 +207,32 @@ class Map1PatternController {
     var pos = Vector2(x, -200);
 
     // final type = _random.nextInt(3);
-    final extraX = [ -60, -20, 20, 60 ][_random.nextInt(4)];
+    final extraX = [-60, -20, 20, 60][_random.nextInt(4)];
 
     // if (type == 0) {
-      game.add(CandyE1Enemy(
-        initialPosition: pos,
-        attackPower: 1,
-        velocity: Vector2(extraX.toDouble(), 160),
-      ));
+    game.add(CandyE1Enemy(
+      initialPosition: pos,
+      attackPower: 1,
+      velocity: Vector2(extraX.toDouble(), 160),
+    ));
     // } else if (type == 1) {
-      final s = _random.nextDouble() * 60 + 40;
+    final s = _random.nextDouble() * 60 + 40;
     x = _random.nextDouble() * game.size.x;
     pos = Vector2(x, -200);
-      game.add(CookieE1Enemy(
-        initialPosition: pos,
-        size: Vector2(s, s),
-        attackPower: 3,
-        velocity: Vector2(extraX.toDouble(), 160),
-      ));
+    game.add(CookieE1Enemy(
+      initialPosition: pos,
+      size: Vector2(s, s),
+      attackPower: 3,
+      velocity: Vector2(extraX.toDouble(), 160),
+    ));
     // } else {
     x = _random.nextDouble() * game.size.x;
     pos = Vector2(x, -200);
-      game.add(CandyE2Enemy(
-        initialPosition: pos,
-        attackPower: 2,
-        velocity: Vector2(extraX.toDouble(), 300),
-      ));
+    game.add(CandyE2Enemy(
+      initialPosition: pos,
+      attackPower: 2,
+      velocity: Vector2(extraX.toDouble(), 300),
+    ));
     // }
   }
 }

@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mygame/provider/userDataProvider.dart';
+import 'package:mygame/provider/user_data_provider.dart';
 
 class GameTopBar extends ConsumerWidget {
   const GameTopBar({
     super.key,
     required this.mapName,
     required this.onPressedPause,
+    this.isPaused = false,
   });
 
   final String mapName;
   final VoidCallback onPressedPause;
+  final bool isPaused;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,7 +22,7 @@ class GameTopBar extends ConsumerWidget {
     return Container(
       height: 70.h,
       padding: EdgeInsets.symmetric(horizontal: 12.w),
-      color: Colors.white.withOpacity(1),
+      color: Colors.white.withValues(alpha: 1),
       child: Row(
         children: [
           /// ─ Left Zone : Nickname / Gold / Diamonds
@@ -106,7 +108,7 @@ class GameTopBar extends ConsumerWidget {
                     ),
                   ),
                   child: Text(
-                    'Pause',
+                    isPaused ? 'Resume' : 'Pause',
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
@@ -139,7 +141,7 @@ class _CurrencyChip extends StatelessWidget {
         vertical: 3.h,
       ),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.05),
+        color: Colors.black.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(10.r),
         border: Border.all(
           color: Colors.black26,

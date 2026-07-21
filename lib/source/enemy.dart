@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:mygame/source/interactable_object.dart';
@@ -9,22 +7,15 @@ import 'package:mygame/source/player.dart';
 class Enemy extends InteractableObject {
   Enemy({
     this.attackPower = 1,
-    Vector2? position,
-    Vector2? size,
-    Anchor anchor = Anchor.center,
+    super.position,
+    super.size,
+    super.anchor,
     Vector2? velocity,
-    SpriteAnimation? animation,
-    String? spritePath,
-    InteractableHitboxShape hitboxShape =
-        InteractableHitboxShape.circle,
+    super.animation,
+    super.spritePath,
+    super.hitboxShape,
   }) : super(
-          position: position,
-          size: size,
-          anchor: anchor,
           velocity: velocity ?? Vector2(0, 150),
-          animation: animation,
-          spritePath: spritePath,
-          hitboxShape: hitboxShape,
         );
 
   int attackPower;

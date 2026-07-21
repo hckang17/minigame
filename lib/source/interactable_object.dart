@@ -62,7 +62,7 @@ abstract class InteractableObject extends PositionComponent
       visualBody = animComp;
       add(animComp);
 
-      _addHitboxByShape();   // ✅ center 넘기지 않음
+      _addHitboxByShape(); // ✅ center 넘기지 않음
       return;
     }
 
@@ -98,7 +98,8 @@ abstract class InteractableObject extends PositionComponent
     add(circle);
 
     final hitbox = CircleHitbox(radius: radius);
-      // hitbox.renderShape = true; // 필요하면 켜서 디버그
+    hitbox.renderShape = debugMode;
+    // hitbox.renderShape = true; // 필요하면 켜서 디버그
 
     add(hitbox);
   }
@@ -120,7 +121,7 @@ abstract class InteractableObject extends PositionComponent
     // hitbox.anchor = Anchor.center;
     // hitbox.position = ...;
 
-    hitbox.renderShape = false; // 디버그용, 나중에 false로
+    hitbox.renderShape = debugMode;
     add(hitbox);
   }
 

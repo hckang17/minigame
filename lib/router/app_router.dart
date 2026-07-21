@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:mygame/presenter/page/game_loading_page.dart';
-import 'package:mygame/presenter/page/game_page.dart';
 import 'package:mygame/presenter/page/landing_page.dart';
 import 'package:mygame/presenter/page/main_page.dart';
 import 'package:mygame/presenter/page/setting_page.dart';

@@ -19,7 +19,7 @@ class PlayerInputController {
   final Player player;
 
   // 📌 드래그 기반 이동용 상태 (모바일 전용)
-  Vector2? _dragStartPointer;        // 드래그 시작 시 손가락 위치 (Game 좌표)
+  Vector2? _dragStartPointer; // 드래그 시작 시 손가락 위치 (Game 좌표)
   Vector2? _dragStartPlayerPosition; // 드래그 시작 시 Player 위치
   bool _isDragging = false;
 

@@ -5,7 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:mygame/model/character_ability.dart';
-import 'package:mygame/provider/userDataProvider.dart';
+import 'package:mygame/provider/user_data_provider.dart';
+import 'package:mygame/services/calculate_reward.dart';
 
 class GameOverOverlay extends ConsumerStatefulWidget {
   const GameOverOverlay({
@@ -43,34 +44,6 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     return '$minutes:$seconds:$millis';
   }
 
-  // ───────── 기본 보상 공식 ─────────
-  int _calculateBaseGold(Duration elapsed) {
-    final seconds = elapsed.inSeconds;
-    return seconds * 100; // 1초당 100골드
-  }
-
-  int _calculateBaseExp(Duration elapsed) {
-    final seconds = elapsed.inSeconds;
-    return seconds * 10; // 1초당 10exp
-  }
-
-  // ───────── 능력치 보정 적용 ─────────
-  // 최종골드 = ( (기본골드 + goldBonus) * (1 + goldBonusRate) ).toInt()
-  int _applyGoldBonus(int baseGold, PlayerAbility ability) {
-    final withFlat = baseGold + ability.goldBonus;
-    final withRate = withFlat * (1.0 + ability.goldBonusRate);
-    final result = withRate.toInt();
-    return result < 0 ? 0 : result; // 음수 방지
-  }
-
-  // 최종EXP = ( (기본EXP + expBonus) * (1 + expBonusRate) ).toInt()
-  int _applyExpBonus(int baseExp, PlayerAbility ability) {
-    final withFlat = baseExp + ability.expBonus;
-    final withRate = withFlat * (1.0 + ability.expBonusRate);
-    final result = withRate.toInt();
-    return result < 0 ? 0 : result;
-  }
-
   @override
   void initState() {
     super.initState();
@@ -79,30 +52,28 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_rewardGiven) return;
 
-      final baseGold = _calculateBaseGold(widget.elapsedTime);
-      final baseExp = _calculateBaseExp(widget.elapsedTime);
+      final reward = RewardCalculator.calculate(
+        elapsedTime: widget.elapsedTime,
+        ability: widget.playerAbility,
+      );
 
-      final ability = widget.playerAbility;
+      _rewardGold = reward.gold;
+      _rewardExp = reward.exp;
 
-      final rewardGold = _applyGoldBonus(baseGold, ability);
-      final rewardExp = _applyExpBonus(baseExp, ability);
-
-      _rewardGold = rewardGold;
-      _rewardExp = rewardExp;
-
-      _bonusGold = rewardGold - baseGold;
-      _bonusExp = rewardExp - baseExp;
+      _bonusGold = reward.bonusGold;
+      _bonusExp = reward.bonusExp;
 
       final userNotifier = ref.read(userDataProvider.notifier);
-      userNotifier.addGold(rewardGold);
-      userNotifier.addExp(rewardExp);
+      userNotifier.addGold(reward.gold);
+      userNotifier.addExp(reward.exp);
 
       _rewardGiven = true;
 
-      print(
+      debugPrint(
         '[GameOverOverlay] 보상 지급 → '
-        'BaseGold: $baseGold, FinalGold: $rewardGold (bonus: $_bonusGold), '
-        'BaseExp: $baseExp, FinalExp: $rewardExp (bonus: $_bonusExp)',
+        'BaseGold: ${reward.baseGold}, FinalGold: ${reward.gold} '
+        '(bonus: $_bonusGold), BaseExp: ${reward.baseExp}, '
+        'FinalExp: ${reward.exp} (bonus: $_bonusExp)',
       );
 
       setState(() {});
@@ -117,7 +88,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     return Container(
       width: 1.sw,
       height: 1.sh,
-      color: Colors.black.withOpacity(0.7),
+      color: Colors.black.withValues(alpha: 0.7),
       alignment: Alignment.center,
       child: Container(
         width: 0.8.sw,
@@ -261,7 +232,7 @@ class _RewardText extends StatelessWidget {
         if (bonus != 0) ...[
           SizedBox(width: 4.w),
           Text(
-            bonus > 0 ? '(+${bonus})' : '(${bonus})',
+            bonus > 0 ? '(+$bonus)' : '($bonus)',
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w500,

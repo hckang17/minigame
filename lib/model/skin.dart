@@ -1,14 +1,16 @@
 /// 스킨 설정
+library;
+
 import 'package:mygame/model/skin_ability.dart';
 
 class PlayerSkin {
-  final String id;          // "default", "red_knight" 같은 고유 ID
-  final String name;        // UI 표기용
-  final String spritePath;  // 스프라이트 이미지 경로
+  final String id; // "default", "red_knight" 같은 고유 ID
+  final String name; // UI 표기용
+  final String spritePath; // 스프라이트 이미지 경로
 
   final SkinAbility skinAbility;
 
-    // 🔥 애니메이션 설정용 (옵션)
+  // 🔥 애니메이션 설정용 (옵션)
   final int? frameWidth;
   final int? frameHeight;
   final int? frameCount;
@@ -35,7 +37,8 @@ class PlayerSkin {
   static const PlayerSkin defaultSkin = PlayerSkin(
     id: 'default',
     name: '기본 스킨',
-    spritePath: 'player_skin/default_skin/right_direction.png', // TODO: 네가 실제 리소스 경로에 맞게 수정
+    spritePath:
+        'player_skin/default_skin/right_direction.png', // TODO: 네가 실제 리소스 경로에 맞게 수정
     skinAbility: SkinAbility(maxHpBonus: 5),
   );
 
@@ -54,7 +57,7 @@ class PlayerSkin {
         goldBonusRateBonus: 0.3,
         expBonus: 20,
         expBonusRateBonus: 0.3,
-        ),
+      ),
     ),
     PlayerSkin(
       id: 'HPMaxSkin',
@@ -67,7 +70,7 @@ class PlayerSkin {
         goldBonusRateBonus: 0.3,
         expBonus: 20,
         expBonusRateBonus: 0.3,
-        ),
+      ),
     ),
     // 예시:
     // PlayerSkin(

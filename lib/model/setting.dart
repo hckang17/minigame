@@ -17,7 +17,7 @@ class Setting {
     return Setting(
       bgmVolume: bgmVolume ?? this.bgmVolume,
       sfxVolume: sfxVolume ?? this.sfxVolume,
-      isDebugMode: isDebugMode ?? false,
+      isDebugMode: isDebugMode ?? this.isDebugMode,
     );
   }
 
@@ -26,12 +26,13 @@ class Setting {
     return {
       'bgmVolume': bgmVolume,
       'sfxVolume': sfxVolume,
+      'isDebugMode': isDebugMode,
     };
   }
 
   // 🔥 Hive 로드용 역직렬화
   factory Setting.fromJson(Map<String, dynamic> json) {
-    double _toDouble(dynamic v, double defaultValue) {
+    double toDouble(dynamic v, double defaultValue) {
       if (v == null) return defaultValue;
       if (v is double) return v;
       if (v is num) return v.toDouble();
@@ -39,13 +40,15 @@ class Setting {
     }
 
     return Setting(
-      bgmVolume: _toDouble(json['bgmVolume'], 0.5),
-      sfxVolume: _toDouble(json['sfxVolume'], 0.5),
+      bgmVolume: toDouble(json['bgmVolume'], 0.5),
+      sfxVolume: toDouble(json['sfxVolume'], 0.5),
+      isDebugMode: json['isDebugMode'] as bool? ?? false,
     );
   }
 
   @override
   String toString() {
-    return 'Setting(bgmVolume: $bgmVolume, sfxVolume: $sfxVolume)';
+    return 'Setting(bgmVolume: $bgmVolume, sfxVolume: $sfxVolume, '
+        'isDebugMode: $isDebugMode)';
   }
 }

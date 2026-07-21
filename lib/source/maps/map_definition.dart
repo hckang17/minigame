@@ -9,12 +9,12 @@ import 'package:mygame/source/maps/map_base.dart';
 
 /// 맵 하나에 대한 메타데이터
 class MapDefinition {
-  final String code;  // "map1"
-  final String name;  // "Map 1 - Tutorial"
+  final String code; // "map1"
+  final String name; // "Map 1 - Tutorial"
   final String ruleText; // 로딩 화면에 보여줄 규칙 설명
-  final String mapThumbnailPath;  // 맵의 배너이미지의 path
-  final String mapAbstraction;    // 맵의 간략한 설명
-  final MapAssets assets;         // 맵에 필요한 외부 자료들
+  final String? mapThumbnailPath; // 맵의 배너이미지의 path
+  final String mapAbstraction; // 맵의 간략한 설명
+  final MapAssets assets; // 맵에 필요한 외부 자료들
 
   /// 실제 게임 객체를 만드는 팩토리
   final BaseStageGame Function(Setting setting, UserData userData) createGame;

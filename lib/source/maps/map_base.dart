@@ -42,7 +42,7 @@ abstract class BaseStageGame extends FlameGame {
   // 실제 배경 컴포넌트
   SpriteComponent? _background;
   double _bgMaxOffsetX = 0.0; // 잘리지 않는 최대 X 오프셋
-  double _bgTime = 0.0;       // 배경 움직임용 시간 누적
+  double _bgTime = 0.0; // 배경 움직임용 시간 누적
 
   @override
   Future<void> onLoad() async {
@@ -121,7 +121,10 @@ abstract class BaseStageGame extends FlameGame {
 
     // 배경 좌우 움직임 (선택 사항)
     // ✅ 스테이지 시작 후에만 배경을 움직인다
-    if (isStageStarted && enableBackgroundMotion && _background != null && _bgMaxOffsetX > 0) {
+    if (isStageStarted &&
+        enableBackgroundMotion &&
+        _background != null &&
+        _bgMaxOffsetX > 0) {
       _bgTime += dt;
       final amplitude = _bgMaxOffsetX * backgroundMotionAmplitudeFactor;
       final offsetX = math.sin(_bgTime * backgroundMotionSpeed) * amplitude;

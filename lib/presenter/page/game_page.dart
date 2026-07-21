@@ -2,14 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
-import 'package:flame_audio/flame_audio.dart';   // 🔥 추가
+import 'package:flame_audio/flame_audio.dart'; // 🔥 추가
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import 'package:mygame/provider/settingDataProvider.dart';
-import 'package:mygame/provider/userDataProvider.dart';
-import 'package:mygame/source/maps/map1/map1.dart';
-import 'package:mygame/source/maps/map2/map2.dart';
+import 'package:mygame/provider/setting_data_provider.dart';
+import 'package:mygame/provider/user_data_provider.dart';
 import 'package:mygame/source/maps/map_base.dart';
 import 'package:mygame/source/maps/map_definition.dart';
 import 'package:mygame/source/maps/map_register.dart';
@@ -20,6 +18,7 @@ import 'package:mygame/presenter/widget/game_timer_widget.dart';
 import 'package:mygame/presenter/widget/ingame_top_bar.dart';
 import 'package:mygame/presenter/widget/gameover_overlay.dart';
 import 'package:mygame/presenter/widget/rule_overlay.dart';
+import 'package:mygame/presenter/widget/pause_overlay.dart';
 
 /*
   실제로 게임이 작동하는 부분
@@ -37,7 +36,8 @@ class GamePage extends ConsumerStatefulWidget {
   ConsumerState<GamePage> createState() => _GamePageState();
 }
 
-class _GamePageState extends ConsumerState<GamePage> {
+class _GamePageState extends ConsumerState<GamePage>
+    with WidgetsBindingObserver {
   // late final Map1Game game;
   // late final Map2Game game_2;
   late final BaseStageGame game;
@@ -47,10 +47,11 @@ class _GamePageState extends ConsumerState<GamePage> {
   late final String _fullRuleText;
 
   // 🔹 사운드 볼륨
-  late final double _sfxVolume;          // 
+  late final double _sfxVolume; //
 
   // 🔹 프리게임(규칙 안내) 오버레이 상태
   bool _showRuleOverlay = true;
+  bool _isPaused = false;
   String _displayedRuleText = '';
   Timer? _typingTimer;
 
@@ -62,6 +63,7 @@ class _GamePageState extends ConsumerState<GamePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     // 1) 맵 정의 가져오기 (이름 + 규칙 텍스트)
     _mapDef = MapRegistry.of(widget.mapCode);
@@ -70,7 +72,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     final setting = ref.read(settingProvider);
     final userData = ref.read(userDataProvider);
 
-    _sfxVolume = setting.sfxVolume;      // 🔥 효과음 볼륨 저장
+    _sfxVolume = setting.sfxVolume; // 🔥 효과음 볼륨 저장
 
     // game = Map1Game(
     //   setting: setting,
@@ -131,13 +133,44 @@ class _GamePageState extends ConsumerState<GamePage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _typingTimer?.cancel();
     // game.stop(); // FlameGame 정리(선택)
     super.dispose();
   }
 
   void _goBackHome(BuildContext context) {
+    if (_isPaused) {
+      game.resumeEngine();
+    }
     Navigator.of(context).pop();
+  }
+
+  void _togglePause() {
+    if (game.isGameOverNotifier.value) return;
+
+    setState(() {
+      _isPaused = !_isPaused;
+      if (_isPaused) {
+        game.pauseEngine();
+      } else {
+        game.resumeEngine();
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed ||
+        game.isGameOverNotifier.value ||
+        _isPaused) {
+      return;
+    }
+
+    game.pauseEngine();
+    if (mounted) {
+      setState(() => _isPaused = true);
+    }
   }
 
   @override
@@ -199,10 +232,8 @@ class _GamePageState extends ConsumerState<GamePage> {
                       height: topBarHeight,
                       child: GameTopBar(
                         mapName: _mapDef.name, // 🔥 맵 이름도 레지스트리에서
-                        onPressedPause: () {
-                          game.pauseEngine();
-                          // TODO: 별도의 일시정지 메뉴 띄우는 건 나중에
-                        },
+                        isPaused: _isPaused,
+                        onPressedPause: _togglePause,
                       ),
                     ),
                   ),
@@ -234,6 +265,12 @@ class _GamePageState extends ConsumerState<GamePage> {
                   score: game.score.value,
                   playerAbility: game.playerAbility,
                   onPressedHome: () => _goBackHome(context),
+                ),
+
+              if (_isPaused && !isGameOver)
+                PauseOverlay(
+                  onResume: _togglePause,
+                  onExit: () => _goBackHome(context),
                 ),
 
               // ⑥ 🔥 프리게임 규칙 안내 오버레이 (분리된 위젯 사용)
