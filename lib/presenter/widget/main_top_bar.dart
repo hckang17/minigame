@@ -1,95 +1,109 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mygame/provider/user_data_provider.dart';
 import 'package:mygame/router/app_router.dart';
 
 class MainTopBar extends ConsumerWidget {
-  const MainTopBar({
-    super.key,
-  });
+  const MainTopBar({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(userDataProvider);
+    final level = user.exp ~/ 1000 + 1;
+    final levelProgress = (user.exp % 1000) / 1000;
+    final skin = user.equipments.playerSkin;
 
     return Container(
-      height: 70.h,
-      padding: EdgeInsets.symmetric(horizontal: 12.w),
-      color: Colors.white.withValues(alpha: 1),
+      height: 86,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: const BoxDecoration(
+        color: Color(0xff081827),
+        border: Border(bottom: BorderSide(color: Color(0xff244766))),
+      ),
       child: Row(
         children: [
-          /// ─ Left Zone : Nickname + Gold + Diamonds + EXP
+          Container(
+            width: 54,
+            height: 54,
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xff173b5b),
+              border: Border.all(color: const Color(0xff62b7f1), width: 2),
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                'assets/images/${skin.spritePath}',
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(Icons.person),
+              ),
+            ),
+          ),
+          const SizedBox(width: 9),
           Expanded(
+            flex: 5,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Nickname
+                Text(
+                  user.nickname,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 5),
                 Row(
                   children: [
-                    Icon(
-                      Icons.person,
-                      size: 15.sp,
-                      color: Colors.black,
-                    ),
-                    SizedBox(width: 6.w),
-                    Flexible(
-                      child: Text(
-                        user.nickname,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    Text(
+                      'Lv. $level',
+                      style: const TextStyle(
+                        color: Color(0xffffd45c),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ],
-                ),
-
-                SizedBox(height: 4.h),
-
-                // Gold + Diamonds + EXP
-                Row(
-                  children: [
-                    _CurrencyChip(
-                      icon: Icons.monetization_on,
-                      label: '${user.gold}',
-                      iconColor: Colors.amber,
-                    ),
-                    SizedBox(width: 6.w),
-                    _CurrencyChip(
-                      icon: Icons.diamond,
-                      label: '${user.diamonds}',
-                      iconColor: Colors.blueAccent,
-                    ),
-                    SizedBox(width: 6.w),
-                    _CurrencyChip(
-                      icon: Icons.star,
-                      label: '${user.exp}',
-                      iconColor: Colors.orangeAccent,
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: LinearProgressIndicator(
+                          minHeight: 7,
+                          value: levelProgress,
+                          color: const Color(0xff22a7f0),
+                          backgroundColor: const Color(0xff253849),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-
-          /// ─ Right Zone : Settings (톱니바퀴) 버튼
-          SizedBox(
-            width: 50.w,
-            height: 50.h,
-            child: IconButton(
-              onPressed: () {
-                Navigator.of(context).pushNamed(AppRoutes.setting);
-              },
-              icon: Icon(
-                Icons.settings,
-                size: 28.sp,
-                color: Colors.black,
-              ),
+          const SizedBox(width: 8),
+          _CurrencyChip(
+            icon: Icons.monetization_on_rounded,
+            value: user.gold,
+            color: const Color(0xffffc83d),
+          ),
+          const SizedBox(width: 6),
+          _CurrencyChip(
+            icon: Icons.diamond_rounded,
+            value: user.diamonds,
+            color: const Color(0xff49d8ff),
+          ),
+          const SizedBox(width: 6),
+          IconButton.filledTonal(
+            tooltip: '환경설정',
+            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.setting),
+            icon: const Icon(Icons.settings_rounded),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xff1b2f42),
+              foregroundColor: Colors.white,
+              side: const BorderSide(color: Color(0xff587087)),
             ),
           ),
         ],
@@ -101,44 +115,43 @@ class MainTopBar extends ConsumerWidget {
 class _CurrencyChip extends StatelessWidget {
   const _CurrencyChip({
     required this.icon,
-    required this.label,
-    required this.iconColor,
+    required this.value,
+    required this.color,
   });
 
   final IconData icon;
-  final String label;
-  final Color iconColor;
+  final int value;
+  final Color color;
+
+  String get formattedValue {
+    final digits = value.toString();
+    return digits.replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (_) => ',',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: 6.w,
-        vertical: 3.h,
-      ),
+      constraints: const BoxConstraints(minWidth: 66),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(
-          color: Colors.black26,
-          width: 1,
-        ),
+        color: const Color(0xff102538),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xff38536b)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 14.sp,
-            color: iconColor,
-          ),
-          SizedBox(width: 3.w),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.black,
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w500,
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              formattedValue,
+              overflow: TextOverflow.fade,
+              maxLines: 1,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
             ),
           ),
         ],
