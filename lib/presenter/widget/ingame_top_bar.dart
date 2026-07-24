@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:mygame/provider/user_data_provider.dart';
 
 class GameTopBar extends ConsumerWidget {
   const GameTopBar({
-    super.key,
     required this.mapName,
     required this.onPressedPause,
     this.isPaused = false,
+    super.key,
   });
 
   final String mapName;
@@ -18,151 +18,100 @@ class GameTopBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(userDataProvider);
+    final skin = user.equippedPlayerSkin;
 
     return Container(
-      height: 70.h,
-      padding: EdgeInsets.symmetric(horizontal: 12.w),
-      color: Colors.white.withValues(alpha: 1),
+      height: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 10.w),
+      decoration: const BoxDecoration(
+        color: Color(0xff081827),
+        border: Border(
+          bottom: BorderSide(color: Color(0xff244766)),
+        ),
+      ),
       child: Row(
         children: [
-          /// ─ Left Zone : Nickname / Gold / Diamonds
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                // 1줄: 아이콘 + Nickname
-                Row(
-                  children: [
-                    Icon(
-                      Icons.person,
-                      size: 15.sp,
-                      color: Colors.black,
+                Container(
+                  width: 34.w,
+                  height: 34.w,
+                  padding: EdgeInsets.all(3.w),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xff173b5b),
+                    border: Border.all(
+                      color: const Color(0xff62b7f1),
+                      width: 1.5,
                     ),
-                    SizedBox(width: 6.w),
-                    Flexible(
-                      child: Text(
-                        user.nickname,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontSize: 10.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/${skin.spritePath}',
+                      key: const ValueKey('ingame_user_icon'),
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.none,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.person_rounded,
+                        color: Colors.white,
                       ),
                     ),
-                  ],
+                  ),
                 ),
-
-                SizedBox(height: 4.h),
-
-                // 2줄: Gold + Diamonds
-                Row(
-                  children: [
-                    _CurrencyChip(
-                      icon: Icons.monetization_on,
-                      label: '${user.gold}',
+                SizedBox(width: 7.w),
+                Expanded(
+                  child: Text(
+                    user.nickname,
+                    key: const ValueKey('ingame_nickname'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w800,
                     ),
-                    SizedBox(width: 6.w),
-                    _CurrencyChip(
-                      icon: Icons.diamond,
-                      label: '${user.diamonds}',
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
           ),
-
-          /// ─ Center Zone : Map Name
           Expanded(
             child: Center(
               child: Text(
                 mapName,
+                key: const ValueKey('ingame_map_name'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
             ),
           ),
-
-          /// ─ Right Zone : Pause Button
           Expanded(
             child: Align(
               alignment: Alignment.centerRight,
-              child: SizedBox(
-                height: 40.h,
-                child: OutlinedButton(
-                  onPressed: onPressedPause,
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Colors.black),
-                    foregroundColor: Colors.black,
-                    padding: EdgeInsets.symmetric(horizontal: 12.w),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  child: Text(
-                    isPaused ? 'Resume' : 'Pause',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
+              child: IconButton(
+                key: const ValueKey('ingame_pause_button'),
+                tooltip: isPaused ? '계속하기' : '일시정지',
+                onPressed: onPressedPause,
+                icon: Icon(
+                  isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                ),
+                style: IconButton.styleFrom(
+                  minimumSize: Size(38.w, 38.w),
+                  backgroundColor: const Color(0xff173b5b),
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xff52718a)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11.r),
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CurrencyChip extends StatelessWidget {
-  const _CurrencyChip({
-    required this.icon,
-    required this.label,
-  });
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: 6.w,
-        vertical: 3.h,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(
-          color: Colors.black26,
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 14.sp,
-            color: Colors.amber,
-          ),
-          SizedBox(width: 3.w),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.black,
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w500,
             ),
           ),
         ],

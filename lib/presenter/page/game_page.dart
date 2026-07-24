@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flame/game.dart';
 import 'package:flame_audio/flame_audio.dart'; // 🔥 추가
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:mygame/model/item_effect_activation.dart';
 import 'package:mygame/provider/setting_data_provider.dart';
 import 'package:mygame/provider/user_data_provider.dart';
+import 'package:mygame/services/item_effect_engine.dart';
 import 'package:mygame/source/maps/map_base.dart';
 import 'package:mygame/source/maps/map_definition.dart';
 import 'package:mygame/source/maps/map_register.dart';
@@ -17,6 +20,7 @@ import 'package:mygame/presenter/widget/game_scoreboard_widget.dart';
 import 'package:mygame/presenter/widget/game_timer_widget.dart';
 import 'package:mygame/presenter/widget/ingame_top_bar.dart';
 import 'package:mygame/presenter/widget/gameover_overlay.dart';
+import 'package:mygame/presenter/widget/item_effect_notice.dart';
 import 'package:mygame/presenter/widget/rule_overlay.dart';
 import 'package:mygame/presenter/widget/pause_overlay.dart';
 
@@ -48,6 +52,7 @@ class _GamePageState extends ConsumerState<GamePage>
 
   // 🔹 사운드 볼륨
   late final double _sfxVolume; //
+  late final List<ItemEffectActivation> _passiveItemEffects;
 
   // 🔹 프리게임(규칙 안내) 오버레이 상태
   bool _showRuleOverlay = true;
@@ -73,6 +78,8 @@ class _GamePageState extends ConsumerState<GamePage>
     final userData = ref.read(userDataProvider);
 
     _sfxVolume = setting.sfxVolume; // 🔥 효과음 볼륨 저장
+    _passiveItemEffects =
+        ItemEffectRuntime(userData.equippedItems).passiveActivations;
 
     // game = Map1Game(
     //   setting: setting,
@@ -188,103 +195,144 @@ class _GamePageState extends ConsumerState<GamePage>
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: ValueListenableBuilder<bool>(
-        valueListenable: game.isGameOverNotifier,
-        builder: (context, isGameOver, child) {
-          return Stack(
-            children: [
-              // ① 상단/하단 빼고 중앙 영역에만 게임 렌더
-              Positioned.fill(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    top: safeTop + topBarHeight,
-                    bottom: bottomBarHeight,
-                  ),
-                  child: GameWidget<BaseStageGame>(
-                    game: game,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Color(0xff081827),
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+          systemStatusBarContrastEnforced: false,
+        ),
+        child: ValueListenableBuilder<bool>(
+          valueListenable: game.isGameOverNotifier,
+          builder: (context, isGameOver, child) {
+            return Stack(
+              children: [
+                // ① 상단/하단 빼고 중앙 영역에만 게임 렌더
+                Positioned.fill(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: safeTop + topBarHeight,
+                      bottom: bottomBarHeight,
+                    ),
+                    child: ClipRect(
+                      child: GameWidget<BaseStageGame>(
+                        game: game,
+                      ),
+                    ),
                   ),
                 ),
-              ),
 
-              // ② Timer & Score (게임 화면 기준 좌상단/우상단) - 게임오버면 숨김
-              if (!isGameOver) ...[
-                Positioned(
-                  left: 8.w,
-                  top: safeTop + topBarHeight + 8.h,
-                  child: GameTimerDisplay(
-                    timeListenable: game.elapsedTime,
+                // ② Timer & Score (게임 화면 기준 좌상단/우상단) - 게임오버면 숨김
+                if (!isGameOver) ...[
+                  Positioned(
+                    left: 8.w,
+                    top: safeTop + topBarHeight + 8.h,
+                    child: GameTimerDisplay(
+                      timeListenable: game.elapsedTime,
+                    ),
                   ),
-                ),
-                Positioned(
-                  right: 8.w,
-                  top: safeTop + topBarHeight + 8.h,
-                  child: GameScoreDisplay(
-                    scoreListenable: game.score,
+                  Positioned(
+                    right: 8.w,
+                    top: safeTop + topBarHeight + 8.h,
+                    child: GameScoreDisplay(
+                      scoreListenable: game.score,
+                    ),
                   ),
-                ),
+                ],
+
+                // ③ 상단 HUD
+                if (!isGameOver)
+                  Positioned(
+                    top: 0.h,
+                    left: 0,
+                    right: 0,
+                    child: ColoredBox(
+                      color: const Color(0xff081827),
+                      child: SafeArea(
+                        bottom: false,
+                        child: SizedBox(
+                          height: topBarHeight,
+                          child: GameTopBar(
+                            mapName: _mapDef.name, // 🔥 맵 이름도 레지스트리에서
+                            isPaused: _isPaused,
+                            onPressedPause: _togglePause,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                if (!isGameOver)
+                  Positioned(
+                    top: safeTop + topBarHeight + 44.h,
+                    right: 8.w,
+                    child: SizedBox(
+                      width: (MediaQuery.sizeOf(context).width - 24.w)
+                          .clamp(180.0, 310.0),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: ItemEffectNoticeQueue(
+                          activations: game.itemEffectActivations,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // ④ 하단 HP 바
+                if (!isGameOver)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: SafeArea(
+                      top: false,
+                      child: SizedBox(
+                        height: bottomBarHeight,
+                        child: GameHpBar(
+                          hpRatioListenable: game.playerHpRatio,
+                          currentHpListenable: game.playerCurrentHp,
+                          maxHpListenable: game.playerMaxHp,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // ⑤ 게임오버 오버레이
+                if (isGameOver)
+                  GameOverOverlay(
+                    elapsedTime: game.elapsedTime.value,
+                    score: game.score.value,
+                    playerAbility: game.rewardAbility,
+                    itemEffectActivations: game.resultItemEffectActivations,
+                    onPressedHome: () => _goBackHome(context),
+                  ),
+
+                if (_isPaused && !isGameOver)
+                  PauseOverlay(
+                    onResume: _togglePause,
+                    onExit: () => _goBackHome(context),
+                  ),
+
+                // ⑥ 🔥 프리게임 규칙 안내 오버레이 (분리된 위젯 사용)
+                if (_showRuleOverlay)
+                  RuleOverlay(
+                    text: _displayedRuleText,
+                    aboveBoard: _passiveItemEffects.isEmpty
+                        ? null
+                        : Align(
+                            alignment: Alignment.centerLeft,
+                            child: AnimatedItemEffectNoticeStack(
+                              key: const ValueKey(
+                                'pregame_passive_item_effects',
+                              ),
+                              activations: _passiveItemEffects,
+                            ),
+                          ),
+                  ),
               ],
-
-              // ③ 상단 HUD
-              if (!isGameOver)
-                Positioned(
-                  top: 0.h,
-                  left: 0,
-                  right: 0,
-                  child: SafeArea(
-                    bottom: false,
-                    child: SizedBox(
-                      height: topBarHeight,
-                      child: GameTopBar(
-                        mapName: _mapDef.name, // 🔥 맵 이름도 레지스트리에서
-                        isPaused: _isPaused,
-                        onPressedPause: _togglePause,
-                      ),
-                    ),
-                  ),
-                ),
-
-              // ④ 하단 HP 바
-              if (!isGameOver)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: SafeArea(
-                    top: false,
-                    child: SizedBox(
-                      height: bottomBarHeight,
-                      child: GameHpBar(
-                        hpRatioListenable: game.playerHpRatio,
-                        currentHpListenable: game.playerCurrentHp,
-                        maxHpListenable: game.playerMaxHp,
-                      ),
-                    ),
-                  ),
-                ),
-
-              // ⑤ 게임오버 오버레이
-              if (isGameOver)
-                GameOverOverlay(
-                  elapsedTime: game.elapsedTime.value,
-                  score: game.score.value,
-                  playerAbility: game.rewardAbility,
-                  onPressedHome: () => _goBackHome(context),
-                ),
-
-              if (_isPaused && !isGameOver)
-                PauseOverlay(
-                  onResume: _togglePause,
-                  onExit: () => _goBackHome(context),
-                ),
-
-              // ⑥ 🔥 프리게임 규칙 안내 오버레이 (분리된 위젯 사용)
-              if (_showRuleOverlay)
-                RuleOverlay(
-                  text: _displayedRuleText,
-                ),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

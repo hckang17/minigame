@@ -3,10 +3,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class RuleOverlay extends StatelessWidget {
   final String text; // 🔥 타이핑된 텍스트
+  final Widget? aboveBoard;
 
   const RuleOverlay({
     super.key,
     required this.text,
+    this.aboveBoard,
   });
 
   @override
@@ -23,25 +25,35 @@ class RuleOverlay extends StatelessWidget {
               left: 16.w,
               right: 16.w,
             ),
-            child: AspectRatio(
-              aspectRatio: 800 / 300,
-              child: Container(
-                decoration: const BoxDecoration(
-                  image: DecorationImage(
-                    image: AssetImage(
-                      'assets/images/ui/information_board.png',
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (aboveBoard != null) ...[
+                  aboveBoard!,
+                  SizedBox(height: 10.h),
+                ],
+                AspectRatio(
+                  aspectRatio: 800 / 300,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      image: DecorationImage(
+                        image: AssetImage(
+                          'assets/images/ui/information_board.png',
+                        ),
+                        fit: BoxFit.fill,
+                      ),
                     ),
-                    fit: BoxFit.fill,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 12.w,
+                      vertical: 16.h,
+                    ),
+                    child: SingleChildScrollView(
+                      child: _buildStrokedText(text),
+                    ),
                   ),
                 ),
-                padding: EdgeInsets.symmetric(
-                  horizontal: 12.w,
-                  vertical: 16.h,
-                ),
-                child: SingleChildScrollView(
-                  child: _buildStrokedText(text),
-                ),
-              ),
+              ],
             ),
           ),
         ),

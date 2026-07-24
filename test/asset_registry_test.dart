@@ -82,4 +82,32 @@ void main() {
       }
     }
   });
+
+  test('재화 아이콘과 해상도별 변형 파일이 존재한다', () {
+    const currencyIcons = [
+      'gold_coin.png',
+      'gold_coin_bundle.png',
+      'gold_banknotes.png',
+      'gold_pouch.png',
+      'exp_star.png',
+      'diamond_single.png',
+      'diamond_cluster.png',
+      'diamond_pouch.png',
+    ];
+
+    for (final filename in currencyIcons) {
+      for (final scaleDirectory in ['', '2.0x', '3.0x']) {
+        final path = [
+          'assets/images/currency',
+          if (scaleDirectory.isNotEmpty) scaleDirectory,
+          filename,
+        ].join('/');
+        expect(
+          File(path).existsSync(),
+          isTrue,
+          reason: '재화 이미지 누락: $path',
+        );
+      }
+    }
+  });
 }
