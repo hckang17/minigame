@@ -101,4 +101,47 @@ void main() {
     expect(find.text('EXP +20%'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('시작 패시브 스택은 좌측으로 진입한 뒤 페이드아웃한다', (tester) async {
+    final activations = [
+      activation(
+        instanceId: 'guardian',
+        itemId: 'guardian_core',
+        message: '최대 HP +3',
+      ),
+      activation(
+        instanceId: 'wisdom',
+        itemId: 'wisdom_badge',
+        message: 'EXP +20%',
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.centerLeft,
+            child: AnimatedItemEffectNoticeStack(
+              activations: activations,
+              displayDuration: const Duration(milliseconds: 200),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 60));
+
+    expect(find.text('최대 HP +3'), findsOneWidget);
+    expect(find.text('EXP +20%'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(ItemEffectNoticeCard).first).dx,
+      closeTo(0, .01),
+    );
+
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('최대 HP +3'), findsNothing);
+    expect(find.text('EXP +20%'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

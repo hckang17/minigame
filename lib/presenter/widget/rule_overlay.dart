@@ -27,6 +27,7 @@ class RuleOverlay extends StatelessWidget {
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (aboveBoard != null) ...[
                   aboveBoard!,

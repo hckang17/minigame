@@ -82,6 +82,7 @@ void main() {
     expect(find.text('Test01'), findsOneWidget);
     expect(find.byKey(const ValueKey('ingame_map_name')), findsOneWidget);
     expect(find.text('슈가 초원'), findsOneWidget);
+    expect(find.byType(Divider), findsNothing);
     expect(find.text('10,000'), findsNothing);
     expect(find.text('5,000'), findsNothing);
 

@@ -77,32 +77,19 @@ class GameTopBar extends ConsumerWidget {
             ),
           ),
           Expanded(
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Divider(color: Color(0xff52718a), thickness: 1),
+            child: Center(
+              child: Text(
+                mapName,
+                key: const ValueKey('ingame_map_name'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w900,
                 ),
-                SizedBox(width: 7.w),
-                Flexible(
-                  flex: 4,
-                  child: Text(
-                    mapName,
-                    key: const ValueKey('ingame_map_name'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                SizedBox(width: 7.w),
-                const Expanded(
-                  child: Divider(color: Color(0xff52718a), thickness: 1),
-                ),
-              ],
+              ),
             ),
           ),
           Expanded(

@@ -108,6 +108,111 @@ class ItemEffectNoticeStack extends StatelessWidget {
   }
 }
 
+/// 시작 안내처럼 정적인 효과 목록을 한 번 슬라이드 인한 뒤 페이드아웃한다.
+class AnimatedItemEffectNoticeStack extends StatefulWidget {
+  const AnimatedItemEffectNoticeStack({
+    required this.activations,
+    this.displayDuration = const Duration(seconds: 2),
+    this.compact = true,
+    super.key,
+  });
+
+  final List<ItemEffectActivation> activations;
+  final Duration displayDuration;
+  final bool compact;
+
+  @override
+  State<AnimatedItemEffectNoticeStack> createState() =>
+      _AnimatedItemEffectNoticeStackState();
+}
+
+class _AnimatedItemEffectNoticeStackState
+    extends State<AnimatedItemEffectNoticeStack>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<Offset> _slide;
+  late final Animation<double> _opacity;
+  bool _visible = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: widget.displayDuration,
+    )..addStatusListener(_handleStatus);
+    _configureAnimations();
+    if (widget.activations.isNotEmpty) {
+      _controller.forward();
+    }
+  }
+
+  void _configureAnimations() {
+    _slide = Tween<Offset>(
+      begin: const Offset(1.25, 0),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0, .22, curve: Curves.easeOutCubic),
+      ),
+    );
+    _opacity = TweenSequence<double>([
+      TweenSequenceItem(tween: ConstantTween<double>(1), weight: 76),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1, end: 0).chain(
+          CurveTween(curve: Curves.easeOut),
+        ),
+        weight: 24,
+      ),
+    ]).animate(_controller);
+  }
+
+  void _handleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) {
+      setState(() => _visible = false);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AnimatedItemEffectNoticeStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.displayDuration != widget.displayDuration) {
+      _controller.duration = widget.displayDuration;
+    }
+    if (oldWidget.activations != widget.activations &&
+        widget.activations.isNotEmpty) {
+      setState(() => _visible = true);
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller
+      ..removeStatusListener(_handleStatus)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_visible || widget.activations.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return SlideTransition(
+      position: _slide,
+      child: FadeTransition(
+        opacity: _opacity,
+        child: ItemEffectNoticeStack(
+          activations: widget.activations,
+          compact: widget.compact,
+        ),
+      ),
+    );
+  }
+}
+
 /// 들어온 발동 이벤트를 유실하지 않고 한 건씩 2초 동안 순차 재생한다.
 class ItemEffectNoticeQueue extends StatefulWidget {
   const ItemEffectNoticeQueue({
