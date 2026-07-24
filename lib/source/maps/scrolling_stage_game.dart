@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mygame/model/ability/ability_stats.dart';
+import 'package:mygame/model/item_effect_activation.dart';
 import 'package:mygame/model/setting.dart';
 import 'package:mygame/model/skin.dart';
 import 'package:mygame/model/user_data.dart';
@@ -48,6 +51,17 @@ abstract class ScrollingStageGame extends BaseStageGame
   AudioPool get itemGetPool => _itemGetPool!;
 
   bool isGameOver = false;
+  final StreamController<ItemEffectActivation> _itemEffectController =
+      StreamController<ItemEffectActivation>.broadcast(sync: true);
+  RewardEffectResolution? _rewardResolution;
+
+  @override
+  Stream<ItemEffectActivation> get itemEffectActivations =>
+      _itemEffectController.stream;
+
+  @override
+  List<ItemEffectActivation> get resultItemEffectActivations =>
+      _rewardResolution?.activations ?? const [];
 
   @override
   final ValueNotifier<Duration> elapsedTime = ValueNotifier(Duration.zero);
@@ -135,8 +149,11 @@ abstract class ScrollingStageGame extends BaseStageGame
     final ratio = damagedPlayer.maxHp <= 0
         ? 0.0
         : damagedPlayer.currentHp / damagedPlayer.maxHp;
-    final heal = itemEffectRuntime.onHpChanged(ratio);
-    if (heal > 0) damagedPlayer.restoreHp(heal);
+    final resolution = itemEffectRuntime.resolveHpChanged(ratio);
+    if (resolution.heal > 0) damagedPlayer.restoreHp(resolution.heal);
+    for (final activation in resolution.activations) {
+      _itemEffectController.add(activation);
+    }
     updatePlayerHp(
       currentHp: damagedPlayer.currentHp,
       maxHp: damagedPlayer.maxHp,
@@ -145,17 +162,22 @@ abstract class ScrollingStageGame extends BaseStageGame
 
   @override
   AbilityStats get rewardAbility {
-    final conditional = itemEffectRuntime.rewardAbility(
-      elapsedTime: elapsedTime.value,
-      score: score.value,
-    );
-    return playerAbility.add(conditional);
+    final resolution = _rewardResolution ??
+        itemEffectRuntime.resolveRewardEffects(
+          elapsedTime: elapsedTime.value,
+          score: score.value,
+        );
+    return playerAbility.add(resolution.ability);
   }
 
   void onPlayerDead() {
     if (isGameOver) return;
 
     isGameOver = true;
+    _rewardResolution = itemEffectRuntime.resolveRewardEffects(
+      elapsedTime: elapsedTime.value,
+      score: score.value,
+    );
     isGameOverNotifier.value = true;
     player.removeFromParent();
     FlameAudio.bgm.stop();
@@ -200,6 +222,7 @@ abstract class ScrollingStageGame extends BaseStageGame
 
   @override
   void onRemove() {
+    _itemEffectController.close();
     _enemyCrashPool?.dispose();
     _itemGetPool?.dispose();
     super.onRemove();

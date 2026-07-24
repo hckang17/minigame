@@ -59,6 +59,13 @@ void main() {
 
       expect(runtime.passiveAbility.expBonusRate, closeTo(0.60, 0.0001));
       expect(runtime.passiveAbility.expBonus, 60);
+      expect(runtime.passiveActivations, hasLength(6));
+      expect(
+        runtime.passiveActivations.every(
+          (activation) => activation.message.startsWith('EXP +'),
+        ),
+        isTrue,
+      );
     });
 
     test('HP 조건 효과는 정해진 횟수만 발동한다', () {
@@ -77,6 +84,33 @@ void main() {
       );
     });
 
+    test('HP 조건 효과는 아이템별 발동 기록과 적용값을 함께 반환한다', () {
+      final runtime = ItemEffectRuntime([
+        const OwnedItem(instanceId: 'guardian', itemId: 'guardian_core'),
+        const OwnedItem(instanceId: 'lucky', itemId: 'lucky_charm'),
+      ]);
+
+      final hpResult = runtime.resolveHpChanged(0.25);
+      expect(hpResult.heal, 2);
+      expect(hpResult.activations, hasLength(2));
+      expect(
+        hpResult.activations.map((activation) => activation.item.id),
+        containsAll(['guardian_core', 'lucky_charm']),
+      );
+      expect(
+        hpResult.activations.map((activation) => activation.message),
+        contains('HP 2 회복!'),
+      );
+
+      final rewardResult = runtime.resolveRewardEffects(
+        elapsedTime: const Duration(seconds: 10),
+        score: 0,
+      );
+      expect(rewardResult.ability.expBonusRate, closeTo(0.25, 0.0001));
+      expect(rewardResult.activations, hasLength(1));
+      expect(rewardResult.activations.single.item.id, 'lucky_charm');
+    });
+
     test('생존시간과 점수 조건을 보상 시점에 평가한다', () {
       final runtime = ItemEffectRuntime([
         const OwnedItem(instanceId: 'medal', itemId: 'veteran_medal'),
@@ -91,6 +125,12 @@ void main() {
       expect(before.goldBonusRate, 0);
       expect(after.expBonusRate, closeTo(0.30, 0.0001));
       expect(after.goldBonusRate, closeTo(0.20, 0.0001));
+
+      final result = runtime.resolveRewardEffects(
+        elapsedTime: const Duration(seconds: 30),
+        score: 15,
+      );
+      expect(result.activations, hasLength(2));
     });
   });
 

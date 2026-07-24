@@ -3,6 +3,7 @@ import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mygame/model/ability/ability_stats.dart';
+import 'package:mygame/model/item_effect_activation.dart';
 
 /// 모든 스테이지 공통으로 필요한 정보/인터페이스
 abstract class BaseStageGame extends FlameGame {
@@ -23,6 +24,12 @@ abstract class BaseStageGame extends FlameGame {
   /// 게임오버 오버레이에 넘길 플레이어 능력치
   AbilityStats get playerAbility;
   AbilityStats get rewardAbility => playerAbility;
+
+  /// 게임 도중 발생하는 조건부 아이템 효과 이벤트.
+  Stream<ItemEffectActivation> get itemEffectActivations;
+
+  /// 게임 종료 시 최종 보상에 반영된 조건부 아이템 효과.
+  List<ItemEffectActivation> get resultItemEffectActivations;
 
   // ───────── 배경 이미지 공통 설정 ─────────
 

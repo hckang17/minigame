@@ -1,5 +1,6 @@
 import 'package:mygame/model/ability/ability.dart';
 import 'package:mygame/model/item.dart';
+import 'package:mygame/model/item_effect_activation.dart';
 
 class ItemEquipResult {
   const ItemEquipResult._(this.success, this.message);
@@ -79,9 +80,25 @@ class ItemEffectRuntime {
     return result;
   }
 
+  List<ItemEffectActivation> get passiveActivations => List.unmodifiable([
+        for (final entry in _usableItems)
+          for (final ability in entry.item.abilities.where((a) => a.isPassive))
+            ItemEffectActivation(
+              ownedItem: entry.owned,
+              item: entry.item,
+              ability: ability,
+              phase: ItemEffectPhase.passive,
+              message: ability.description,
+            ),
+      ]);
+
   /// HP 변화 직후 호출한다. 발동한 회복 효과의 총량을 반환한다.
-  int onHpChanged(double hpRatio) {
+  int onHpChanged(double hpRatio) => resolveHpChanged(hpRatio).heal;
+
+  /// HP 변화로 발동한 효과의 적용값과 개별 발동 기록을 함께 반환한다.
+  HpEffectResolution resolveHpChanged(double hpRatio) {
     var heal = 0;
+    final activations = <ItemEffectActivation>[];
     for (final entry in _usableItems) {
       for (var index = 0; index < entry.item.abilities.length; index++) {
         final ability = entry.item.abilities[index];
@@ -97,24 +114,59 @@ class ItemEffectRuntime {
           heal += ability.value.round();
         } else if (ability.isRewardStat) {
           _activatedRewardEffects.add(
-            _ActivatedRewardEffect(key: key, ability: ability),
+            _ActivatedRewardEffect(
+              key: key,
+              ownedItem: entry.owned,
+              item: entry.item,
+              ability: ability,
+            ),
           );
         }
+        activations.add(
+          ItemEffectActivation(
+            ownedItem: entry.owned,
+            item: entry.item,
+            ability: ability,
+            phase: ItemEffectPhase.inGame,
+            message: ability.stat == ItemStat.heal
+                ? 'HP ${ability.value.round()} 회복!'
+                : '${ability.description} 활성화!',
+          ),
+        );
       }
     }
-    return heal;
+    return HpEffectResolution(
+      heal: heal,
+      activations: List.unmodifiable(activations),
+    );
   }
 
   AbilityStats rewardAbility({
     required Duration elapsedTime,
     required int score,
+  }) =>
+      resolveRewardEffects(elapsedTime: elapsedTime, score: score).ability;
+
+  RewardEffectResolution resolveRewardEffects({
+    required Duration elapsedTime,
+    required int score,
   }) {
     var result = AbilityStats.zero;
     final appliedKeys = <String>{};
+    final activations = <ItemEffectActivation>[];
 
     for (final activated in _activatedRewardEffects) {
       if (appliedKeys.add(activated.key)) {
         result = _addAbility(result, activated.ability);
+        activations.add(
+          ItemEffectActivation(
+            ownedItem: activated.ownedItem,
+            item: activated.item,
+            ability: activated.ability,
+            phase: ItemEffectPhase.result,
+            message: '${activated.ability.description} 보너스 적용!',
+          ),
+        );
       }
     }
 
@@ -132,10 +184,22 @@ class ItemEffectRuntime {
         final key = '${entry.owned.instanceId}:$index';
         if (conditionMet && appliedKeys.add(key)) {
           result = _addAbility(result, ability);
+          activations.add(
+            ItemEffectActivation(
+              ownedItem: entry.owned,
+              item: entry.item,
+              ability: ability,
+              phase: ItemEffectPhase.result,
+              message: '${ability.description} 보너스 적용!',
+            ),
+          );
         }
       }
     }
-    return result;
+    return RewardEffectResolution(
+      ability: result,
+      activations: List.unmodifiable(activations),
+    );
   }
 
   bool _canActivate(String key, int? maxActivations) {
@@ -160,8 +224,15 @@ class ItemEffectRuntime {
 }
 
 class _ActivatedRewardEffect {
-  const _ActivatedRewardEffect({required this.key, required this.ability});
+  const _ActivatedRewardEffect({
+    required this.key,
+    required this.ownedItem,
+    required this.item,
+    required this.ability,
+  });
 
   final String key;
+  final OwnedItem ownedItem;
+  final GameItem item;
   final ItemAbility ability;
 }

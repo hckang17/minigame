@@ -6,8 +6,10 @@ import 'package:flame_audio/flame_audio.dart'; // 🔥 추가
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:mygame/model/item_effect_activation.dart';
 import 'package:mygame/provider/setting_data_provider.dart';
 import 'package:mygame/provider/user_data_provider.dart';
+import 'package:mygame/services/item_effect_engine.dart';
 import 'package:mygame/source/maps/map_base.dart';
 import 'package:mygame/source/maps/map_definition.dart';
 import 'package:mygame/source/maps/map_register.dart';
@@ -17,6 +19,7 @@ import 'package:mygame/presenter/widget/game_scoreboard_widget.dart';
 import 'package:mygame/presenter/widget/game_timer_widget.dart';
 import 'package:mygame/presenter/widget/ingame_top_bar.dart';
 import 'package:mygame/presenter/widget/gameover_overlay.dart';
+import 'package:mygame/presenter/widget/item_effect_notice.dart';
 import 'package:mygame/presenter/widget/rule_overlay.dart';
 import 'package:mygame/presenter/widget/pause_overlay.dart';
 
@@ -48,6 +51,7 @@ class _GamePageState extends ConsumerState<GamePage>
 
   // 🔹 사운드 볼륨
   late final double _sfxVolume; //
+  late final List<ItemEffectActivation> _passiveItemEffects;
 
   // 🔹 프리게임(규칙 안내) 오버레이 상태
   bool _showRuleOverlay = true;
@@ -73,6 +77,8 @@ class _GamePageState extends ConsumerState<GamePage>
     final userData = ref.read(userDataProvider);
 
     _sfxVolume = setting.sfxVolume; // 🔥 효과음 볼륨 저장
+    _passiveItemEffects =
+        ItemEffectRuntime(userData.equippedItems).passiveActivations;
 
     // game = Map1Game(
     //   setting: setting,
@@ -243,6 +249,22 @@ class _GamePageState extends ConsumerState<GamePage>
                   ),
                 ),
 
+              if (!isGameOver)
+                Positioned(
+                  top: safeTop + topBarHeight + 44.h,
+                  right: 8.w,
+                  child: SizedBox(
+                    width: (MediaQuery.sizeOf(context).width - 24.w)
+                        .clamp(180.0, 310.0),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: ItemEffectNoticeQueue(
+                        activations: game.itemEffectActivations,
+                      ),
+                    ),
+                  ),
+                ),
+
               // ④ 하단 HP 바
               if (!isGameOver)
                 Positioned(
@@ -268,6 +290,7 @@ class _GamePageState extends ConsumerState<GamePage>
                   elapsedTime: game.elapsedTime.value,
                   score: game.score.value,
                   playerAbility: game.rewardAbility,
+                  itemEffectActivations: game.resultItemEffectActivations,
                   onPressedHome: () => _goBackHome(context),
                 ),
 
@@ -281,6 +304,11 @@ class _GamePageState extends ConsumerState<GamePage>
               if (_showRuleOverlay)
                 RuleOverlay(
                   text: _displayedRuleText,
+                  aboveBoard: _passiveItemEffects.isEmpty
+                      ? null
+                      : ItemEffectNoticeStack(
+                          activations: _passiveItemEffects,
+                        ),
                 ),
             ],
           );

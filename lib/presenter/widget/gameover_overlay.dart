@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:mygame/model/ability/ability_stats.dart';
+import 'package:mygame/model/item_effect_activation.dart';
+import 'package:mygame/presenter/widget/item_effect_notice.dart';
 import 'package:mygame/provider/user_data_provider.dart';
 import 'package:mygame/services/calculate_reward.dart';
 
@@ -14,12 +16,14 @@ class GameOverOverlay extends ConsumerStatefulWidget {
     required this.elapsedTime,
     required this.score,
     required this.playerAbility,
+    required this.itemEffectActivations,
     required this.onPressedHome,
   });
 
   final Duration elapsedTime;
   final int score;
   final AbilityStats playerAbility;
+  final List<ItemEffectActivation> itemEffectActivations;
   final VoidCallback onPressedHome;
 
   @override
@@ -100,6 +104,17 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (widget.itemEffectActivations.isNotEmpty) ...[
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: .24.sh),
+                child: SingleChildScrollView(
+                  child: ItemEffectNoticeStack(
+                    activations: widget.itemEffectActivations,
+                  ),
+                ),
+              ),
+              SizedBox(height: 14.h),
+            ],
             Text(
               'GAME OVER',
               style: TextStyle(

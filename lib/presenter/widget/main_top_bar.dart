@@ -91,15 +91,17 @@ class MainTopBar extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
           _CurrencyChip(
-            icon: Icons.monetization_on_rounded,
+            key: const ValueKey('main_gold_currency'),
+            assetPath: 'assets/images/currency/gold_coin.png',
+            fallbackIcon: Icons.monetization_on_rounded,
             value: user.gold,
-            color: const Color(0xffffc83d),
           ),
           const SizedBox(width: 6),
           _CurrencyChip(
-            icon: Icons.diamond_rounded,
+            key: const ValueKey('main_diamond_currency'),
+            assetPath: 'assets/images/currency/diamond_single.png',
+            fallbackIcon: Icons.diamond_rounded,
             value: user.diamonds,
-            color: const Color(0xff49d8ff),
           ),
           const SizedBox(width: 6),
           IconButton.filledTonal(
@@ -120,14 +122,15 @@ class MainTopBar extends ConsumerWidget {
 
 class _CurrencyChip extends StatelessWidget {
   const _CurrencyChip({
-    required this.icon,
+    required this.assetPath,
+    required this.fallbackIcon,
     required this.value,
-    required this.color,
+    super.key,
   });
 
-  final IconData icon;
+  final String assetPath;
+  final IconData fallbackIcon;
   final int value;
-  final Color color;
 
   String get formattedValue {
     final digits = value.toString();
@@ -150,7 +153,19 @@ class _CurrencyChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 20, color: color),
+          Image.asset(
+            assetPath,
+            key: ValueKey(assetPath),
+            width: 24,
+            height: 24,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (_, __, ___) => Icon(
+              fallbackIcon,
+              size: 22,
+              color: Colors.white,
+            ),
+          ),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
