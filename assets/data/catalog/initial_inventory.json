@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "itemId": "wisdom_badge",
+      "usageType": "unlimited"
+    },
+    {
+      "itemId": "lucky_charm",
+      "usageType": "timeLimited",
+      "durationDays": 30
+    },
+    {
+      "itemId": "guardian_core",
+      "usageType": "unlimited"
+    },
+    {
+      "itemId": "wind_boots",
+      "usageType": "unlimited"
+    },
+    {
+      "itemId": "veteran_medal",
+      "usageType": "unlimited"
+    },
+    {
+      "itemId": "emergency_kit",
+      "usageType": "countLimited",
+      "maxUses": 5
+    },
+    {
+      "itemId": "rival_charm",
+      "usageType": "unlimited"
+    }
+  ],
+  "characters": [
+    {
+      "characterId": "starter_character"
+    }
+  ],
+  "skins": [
+    {
+      "skinId": "default"
+    },
+    {
+      "skinId": "test_skin"
+    },
+    {
+      "skinId": "HPMaxSkin"
+    }
+  ]
+}

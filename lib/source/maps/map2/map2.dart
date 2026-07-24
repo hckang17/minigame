@@ -1,4 +1,4 @@
-import 'package:mygame/model/character_ability.dart';
+import 'package:mygame/model/ability/ability_stats.dart';
 import 'package:mygame/model/skin.dart';
 import 'package:mygame/source/interactable_object.dart';
 import 'package:mygame/source/maps/map2/map2_assets_const.dart';
@@ -41,7 +41,12 @@ class Map2Game extends ScrollingStageGame {
   late final Map2PatternController patternController;
 
   @override
-  Player createPlayer(PlayerSkin skin) => Map2Player(skin: skin);
+  Player createPlayer(PlayerSkin skin, AbilityStats equipmentStats) =>
+      Map2Player(
+        skin: skin,
+        baseStats: userData.characterStatsForStage(mapCode),
+        equipmentStats: equipmentStats,
+      );
 
   @override
   void initializePattern() {
@@ -53,9 +58,13 @@ class Map2Game extends ScrollingStageGame {
 }
 
 class Map2Player extends StagePlayer<Map2Game> {
-  Map2Player({required PlayerSkin skin})
-      : super(
-          baseAbility: const PlayerAbility(maxHp: 10, moveSpeed: 270),
+  Map2Player({
+    required PlayerSkin skin,
+    required AbilityStats baseStats,
+    required AbilityStats equipmentStats,
+  }) : super(
+          baseStats: baseStats,
+          equipmentStats: equipmentStats,
           playerSkin: skin,
         ) {
     enableAutoMove = true;

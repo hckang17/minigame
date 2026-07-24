@@ -1,4 +1,4 @@
-import 'package:mygame/model/character_ability.dart';
+import 'package:mygame/model/ability/ability_stats.dart';
 
 class GameReward {
   final int baseGold;
@@ -22,7 +22,7 @@ class RewardCalculator {
 
   static GameReward calculate({
     required Duration elapsedTime,
-    required PlayerAbility ability,
+    required AbilityStats ability,
   }) {
     final seconds = elapsedTime.inSeconds;
     final baseGold = seconds * 100;

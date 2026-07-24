@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mygame/presenter/page/game_loading_page.dart';
 import 'package:mygame/presenter/page/landing_page.dart';
+import 'package:mygame/presenter/page/item_management_page.dart';
 import 'package:mygame/presenter/page/main_page.dart';
 import 'package:mygame/presenter/page/setting_page.dart';
 
@@ -9,6 +10,7 @@ class AppRoutes {
   static const main = '/main';
   static const setting = '/setting';
   static const game = '/game';
+  static const items = '/items';
 }
 
 class AppRouter {
@@ -27,6 +29,11 @@ class AppRouter {
       case AppRoutes.setting:
         return MaterialPageRoute(
           builder: (_) => const SettingPage(),
+          settings: settings,
+        );
+      case AppRoutes.items:
+        return MaterialPageRoute(
+          builder: (_) => const ItemManagementPage(),
           settings: settings,
         );
       case AppRoutes.game:

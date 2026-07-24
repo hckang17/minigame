@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "abilities": [
+    {
+      "id": "exp_rate_20",
+      "name": "경험치 획득 증가",
+      "description": "EXP +20%",
+      "stat": "expRate",
+      "value": 0.2,
+      "stackRule": "add",
+      "trigger": { "type": "always" }
+    },
+    {
+      "id": "exp_flat_20",
+      "name": "추가 경험치",
+      "description": "EXP +20",
+      "stat": "expFlat",
+      "value": 20,
+      "stackRule": "add",
+      "trigger": { "type": "always" }
+    },
+    {
+      "id": "gold_rate_15",
+      "name": "골드 획득 증가",
+      "description": "골드 +15%",
+      "stat": "goldRate",
+      "value": 0.15,
+      "stackRule": "add",
+      "trigger": { "type": "always" }
+    },
+    {
+      "id": "low_hp_30_exp_rate_25_once",
+      "name": "위기 극복",
+      "description": "HP 30% 이하 시 EXP +25% · 1회",
+      "stat": "expRate",
+      "value": 0.25,
+      "stackRule": "none",
+      "trigger": {
+        "type": "hpBelow",
+        "threshold": 0.3,
+        "maxActivations": 1
+      }
+    },
+    {
+      "id": "max_hp_3",
+      "name": "생명력 강화",
+      "description": "최대 HP +3",
+      "stat": "maxHp",
+      "value": 3,
+      "stackRule": "add",
+      "trigger": { "type": "always" }
+    },
+    {
+      "id": "low_hp_30_heal_2_once",
+      "name": "긴급 회복",
+      "description": "HP 30% 이하 시 HP 2 회복 · 1회",
+      "stat": "heal",
+      "value": 2,
+      "stackRule": "none",
+      "trigger": {
+        "type": "hpBelow",
+        "threshold": 0.3,
+        "maxActivations": 1
+      }
+    },
+    {
+      "id": "move_speed_30",
+      "name": "질풍",
+      "description": "이동 속도 +30",
+      "stat": "moveSpeed",
+      "value": 30,
+      "stackRule": "add",
+      "trigger": { "type": "always" }
+    },
+    {
+      "id": "survive_30_exp_rate_30_once",
+      "name": "생존의 지혜",
+      "description": "30초 이상 생존 시 EXP +30% · 1회",
+      "stat": "expRate",
+      "value": 0.3,
+      "stackRule": "none",
+      "trigger": {
+        "type": "survivalTimeAtLeast",
+        "threshold": 30,
+        "maxActivations": 1
+      }
+    },
+    {
+      "id": "score_15_gold_rate_20_once",
+      "name": "성과 보상",
+      "description": "점수 15 이상 시 골드 +20% · 1회",
+      "stat": "goldRate",
+      "value": 0.2,
+      "stackRule": "none",
+      "trigger": {
+        "type": "scoreAtLeast",
+        "threshold": 15,
+        "maxActivations": 1
+      }
+    },
+    {
+      "id": "low_hp_50_heal_1_once",
+      "name": "응급 처치",
+      "description": "HP 50% 이하 시 HP 1 회복 · 1회",
+      "stat": "heal",
+      "value": 1,
+      "stackRule": "none",
+      "trigger": {
+        "type": "hpBelow",
+        "threshold": 0.5,
+        "maxActivations": 1
+      }
+    },
+    {
+      "id": "gold_rate_30",
+      "name": "탐욕",
+      "description": "골드 +30%",
+      "stat": "goldRate",
+      "value": 0.3,
+      "stackRule": "add",
+      "trigger": { "type": "always" }
+    },
+    {
+      "id": "exp_rate_minus_10",
+      "name": "탐욕의 대가",
+      "description": "EXP -10%",
+      "stat": "expRate",
+      "value": -0.1,
+      "stackRule": "add",
+      "trigger": { "type": "always" }
+    }
+  ]
+}

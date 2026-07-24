@@ -170,21 +170,26 @@ class StarPickup extends ScorePickup<Map1Game> {
 
 ## 7. 플레이어 정지 이미지 적용
 
-`lib/model/skin.dart`의 `PlayerSkin`에 항목을 추가한다.
+`assets/data/catalog/characters.json`의 `skins`에 항목을 추가한다.
 
-```dart
-PlayerSkin(
-  id: 'space_ship_blue',
-  name: 'Blue Ship',
-  spritePath: 'player_skin/space_pack/blue_ship.png',
-  skinAbility: SkinAbility(
-    maxHpBonus: 2,
-    moveSpeedBonus: 15,
-  ),
-),
+```json
+{
+  "id": "space_ship_blue",
+  "name": "Blue Ship",
+  "spritePath": "player_skin/space_pack/blue_ship.png",
+  "statBonuses": {
+    "maxHp": 2,
+    "moveSpeed": 15,
+    "goldBonusRate": 0,
+    "goldBonus": 0,
+    "expBonusRate": 0,
+    "expBonus": 0
+  }
+}
 ```
 
-`spritePath`에는 Flame 경로 규칙에 따라 `assets/images/`를 쓰지 않는다. `PlayerSkin.allSkins`에 등록하면 `PlayerSkin.fromId()`와 Hive 저장/복원이 자동으로 연결된다.
+`spritePath`에는 Flame 경로 규칙에 따라 `assets/images/`를 쓰지 않는다.
+카탈로그에 등록하면 `CharacterCatalog` 조회와 Hive 저장/복원이 자동으로 연결된다.
 
 현재 플레이어 렌더링은 코드에서 0.5배 scale을 적용한다. 새 이미지가 지나치게 크거나 작으면 장기적으로는 `PlayerSkin`에 표시 크기 또는 scale 필드를 추가하고 스킨별로 조절하는 것이 좋다.
 
@@ -385,4 +390,3 @@ flutter test test/asset_registry_test.dart
 | 애니메이션 속도가 이상함 | `stepTime`을 전체 재생 시간으로 오해 | `stepTime`은 프레임 한 장의 시간 |
 | 로딩 진행률에 안 잡힘 | MapAssets 등록 누락 | 맵/오브젝트 정적 assets 목록에 추가 |
 | Windows에서만 동작 | 파일명 대소문자 불일치 | 코드와 파일명을 완전히 동일하게 수정 |
-

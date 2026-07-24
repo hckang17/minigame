@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mygame/model/character_ability.dart';
+import 'package:mygame/model/ability/ability_stats.dart';
 import 'package:mygame/services/calculate_reward.dart';
 
 void main() {
@@ -7,7 +7,7 @@ void main() {
     test('생존 시간으로 기본 보상을 계산한다', () {
       final reward = RewardCalculator.calculate(
         elapsedTime: const Duration(seconds: 12),
-        ability: const PlayerAbility(),
+        ability: AbilityStats.zero,
       );
 
       expect(reward.baseGold, 1200);
@@ -19,7 +19,7 @@ void main() {
     test('고정 보너스를 더한 뒤 비율 보너스를 적용한다', () {
       final reward = RewardCalculator.calculate(
         elapsedTime: const Duration(seconds: 10),
-        ability: const PlayerAbility(
+        ability: const AbilityStats(
           goldBonus: 100,
           goldBonusRate: 0.3,
           expBonus: 20,
@@ -36,7 +36,7 @@ void main() {
     test('음수 보상은 0으로 제한한다', () {
       final reward = RewardCalculator.calculate(
         elapsedTime: Duration.zero,
-        ability: const PlayerAbility(goldBonus: -100, expBonus: -10),
+        ability: const AbilityStats(goldBonus: -100, expBonus: -10),
       );
 
       expect(reward.gold, 0);

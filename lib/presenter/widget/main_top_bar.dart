@@ -11,7 +11,7 @@ class MainTopBar extends ConsumerWidget {
     final user = ref.watch(userDataProvider);
     final level = user.exp ~/ 1000 + 1;
     final levelProgress = (user.exp % 1000) / 1000;
-    final skin = user.equipments.playerSkin;
+    final skin = user.equippedPlayerSkin;
 
     return Container(
       height: 86,
@@ -56,29 +56,35 @@ class MainTopBar extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 5),
-                Row(
-                  children: [
-                    Text(
-                      'Lv. $level',
-                      style: const TextStyle(
-                        color: Color(0xffffd45c),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final progress = ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: LinearProgressIndicator(
+                        minHeight: 7,
+                        value: levelProgress,
+                        color: const Color(0xff22a7f0),
+                        backgroundColor: const Color(0xff253849),
                       ),
-                    ),
-                    const SizedBox(width: 7),
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: LinearProgressIndicator(
-                          minHeight: 7,
-                          value: levelProgress,
-                          color: const Color(0xff22a7f0),
-                          backgroundColor: const Color(0xff253849),
+                    );
+                    if (constraints.maxWidth < 70) {
+                      return Tooltip(message: 'Lv. $level', child: progress);
+                    }
+                    return Row(
+                      children: [
+                        Text(
+                          'Lv. $level',
+                          style: const TextStyle(
+                            color: Color(0xffffd45c),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
+                        const SizedBox(width: 7),
+                        Expanded(child: progress),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),

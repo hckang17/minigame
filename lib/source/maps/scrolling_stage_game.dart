@@ -3,11 +3,12 @@ import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:mygame/model/character_ability.dart';
+import 'package:mygame/model/ability/ability_stats.dart';
 import 'package:mygame/model/setting.dart';
 import 'package:mygame/model/skin.dart';
 import 'package:mygame/model/user_data.dart';
 import 'package:mygame/presenter/widget/game_text_effect.dart';
+import 'package:mygame/services/item_effect_engine.dart';
 import 'package:mygame/source/enemy.dart';
 import 'package:mygame/source/maps/map_base.dart';
 import 'package:mygame/source/player.dart';
@@ -36,8 +37,9 @@ abstract class ScrollingStageGame extends BaseStageGame
   late final double bgmVolume;
   late final double sfxVolume;
   late final Player player;
+  late final ItemEffectRuntime itemEffectRuntime;
   @override
-  late final PlayerAbility playerAbility;
+  late final AbilityStats playerAbility;
   late final PlayerInputController playerInputController;
 
   AudioPool? _enemyCrashPool;
@@ -64,7 +66,7 @@ abstract class ScrollingStageGame extends BaseStageGame
   @override
   final ValueNotifier<int> bonusExp = ValueNotifier(0);
 
-  Player createPlayer(PlayerSkin skin);
+  Player createPlayer(PlayerSkin skin, AbilityStats equipmentStats);
   void initializePattern();
   void updatePattern(double dt);
 
@@ -88,11 +90,14 @@ abstract class ScrollingStageGame extends BaseStageGame
       maxPlayers: 10,
     );
 
-    player = createPlayer(userData.equipments.playerSkin)
-      ..position = Vector2(size.x / 2, size.y - 80);
+    itemEffectRuntime = ItemEffectRuntime(userData.equippedItems);
+    player = createPlayer(
+      userData.equippedPlayerSkin,
+      itemEffectRuntime.passiveAbility,
+    )..position = Vector2(size.x / 2, size.y - 80);
     add(player);
 
-    playerAbility = player.ability;
+    playerAbility = player.stats;
     bonusGold.value = playerAbility.goldBonus;
     bonusExp.value = playerAbility.expBonus;
     updatePlayerHp(
@@ -124,6 +129,27 @@ abstract class ScrollingStageGame extends BaseStageGame
     playerCurrentHp.value = currentHp;
     playerMaxHp.value = maxHp;
     playerHpRatio.value = maxHp <= 0 ? 0 : (currentHp / maxHp).clamp(0.0, 1.0);
+  }
+
+  void resolvePlayerHpAfterDamage(Player damagedPlayer) {
+    final ratio = damagedPlayer.maxHp <= 0
+        ? 0.0
+        : damagedPlayer.currentHp / damagedPlayer.maxHp;
+    final heal = itemEffectRuntime.onHpChanged(ratio);
+    if (heal > 0) damagedPlayer.restoreHp(heal);
+    updatePlayerHp(
+      currentHp: damagedPlayer.currentHp,
+      maxHp: damagedPlayer.maxHp,
+    );
+  }
+
+  @override
+  AbilityStats get rewardAbility {
+    final conditional = itemEffectRuntime.rewardAbility(
+      elapsedTime: elapsedTime.value,
+      score: score.value,
+    );
+    return playerAbility.add(conditional);
   }
 
   void onPlayerDead() {
@@ -183,7 +209,8 @@ abstract class ScrollingStageGame extends BaseStageGame
 abstract class StagePlayer<G extends ScrollingStageGame> extends Player
     with HasGameRef<G> {
   StagePlayer({
-    required super.baseAbility,
+    required super.baseStats,
+    required super.equipmentStats,
     required super.playerSkin,
   });
 
@@ -198,8 +225,10 @@ abstract class StagePlayer<G extends ScrollingStageGame> extends Player
 
   @override
   void onDamageHit(int damage) {
-    super.onDamageHit(damage);
-    gameRef.updatePlayerHp(currentHp: currentHp, maxHp: maxHp);
+    currentHp -= damage;
+    if (currentHp < 0) currentHp = 0;
+    gameRef.resolvePlayerHpAfterDamage(this);
+    if (currentHp <= 0) onDeath();
   }
 
   @override

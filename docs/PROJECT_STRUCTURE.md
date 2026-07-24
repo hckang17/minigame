@@ -82,7 +82,8 @@ assets/
 unuse_sourcecode/                  모두 주석 처리된 이전 예제 코드
 ```
 
-`model/item.dart`, `model/item_ability.dart`, `services/calculate_reward.dart`, `presenter/page/gameover_page.dart`는 현재 빈 파일이다.
+아이템과 캐릭터 데이터는 `assets/data/catalog/`의 JSON에서 관리하며,
+능력 동작 모델은 `lib/model/ability/`에 역할별로 분리되어 있다.
 
 ## 4. 앱 시작과 화면 이동
 
@@ -170,10 +171,11 @@ MainPage
 
 ### 플레이어와 능력치
 
-`Player`는 작은 원형 코어를 기준으로 하는 `CircleComponent`다. 기본 능력치와 장착 스킨의 보너스를 합쳐 최종 `PlayerAbility`를 만든다.
+`Player`는 작은 원형 코어를 기준으로 하는 `CircleComponent`다. 카탈로그의
+기본 능력치, 장착 스킨 보정, 아이템 보정을 합쳐 최종 `AbilityStats`를 만든다.
 
 ```text
-최종 능력치 = 맵 전용 기본 능력치 + SkinAbility
+최종 능력치 = 맵 전용 기본 능력치 + 스킨 statBonuses + 아이템 AbilityStats
 ```
 
 Map1/Map2의 기본 능력치는 HP 10, 이동 속도 260이다. 스킨 데이터는 다음과 같다.
@@ -367,4 +369,3 @@ Map1은 `bgm_1.mp3`, Map2는 `bgm_3.mp3`, 메인 화면은 `waitroom.mp3`를 사
 ### 새 수집물
 
 `InteractableObject`를 상속하고 충돌 시 점수/HP/재화 등 효과를 적용한다. 현재 분리된 `PlayerBodyHitbox`를 이용해 공격 판정과 수집 판정을 독립적으로 유지하는 것이 기존 설계와 맞는다.
-

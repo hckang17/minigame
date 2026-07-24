@@ -2,9 +2,13 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mygame/model/item.dart';
+import 'package:mygame/model/character_catalog.dart';
+import 'package:mygame/model/owned_asset.dart';
 import 'package:mygame/model/skin.dart';
 import 'package:mygame/model/user_data.dart';
 import 'package:mygame/services/hive_service.dart';
+import 'package:mygame/services/item_effect_engine.dart';
 
 // Provider 생성
 final userDataProvider =
@@ -44,15 +48,36 @@ class UserDataNotifier extends StateNotifier<UserData> {
 
   // ─────────────── setter (변동 시마다 Hive에 저장) ───────────────
 
-  /// 플레이어 스킨 변경
-  void setPlayerSkin(PlayerSkin skin) {
+  /// 사용자가 보유한 스킨 인스턴스를 장착한다.
+  bool equipSkin(String instanceId) {
+    if (!state.skins.any((skin) => skin.instanceId == instanceId)) {
+      return false;
+    }
     state = state.copyWith(
       equipments: state.equipments.copyWith(
-        playerSkin: skin,
+        skinInstanceId: instanceId,
       ),
     );
     _saveToHive();
-    debugPrint("[userDataProvider] PlayerSkin 변경: ${skin.id}");
+    debugPrint('[userDataProvider] Skin instance 변경: $instanceId');
+    return true;
+  }
+
+  /// 사용자가 보유한 캐릭터 인스턴스를 장착한다.
+  bool equipCharacter(String instanceId) {
+    if (!state.characters.any(
+      (character) => character.instanceId == instanceId,
+    )) {
+      return false;
+    }
+    state = state.copyWith(
+      equipments: state.equipments.copyWith(
+        characterInstanceId: instanceId,
+      ),
+    );
+    _saveToHive();
+    debugPrint('[userDataProvider] Character instance 변경: $instanceId');
+    return true;
   }
 
   // 닉네임 변경
@@ -110,6 +135,127 @@ class UserDataNotifier extends StateNotifier<UserData> {
     );
   }
 
+  ItemEquipResult equipItem(String instanceId) {
+    final candidate = state.inventory
+        .where((item) => item.instanceId == instanceId)
+        .firstOrNull;
+    if (candidate == null) {
+      return const ItemEquipResult.failure('보유하지 않은 아이템입니다.');
+    }
+
+    final equipped = state.equippedItems;
+    final result = ItemLoadout.validateEquip(
+      candidate: candidate,
+      equipped: equipped,
+    );
+    if (!result.success) return result;
+
+    final slots = [...state.equipments.itemSlots];
+    final emptyIndex = slots.indexOf(null);
+    if (emptyIndex < 0) {
+      return const ItemEquipResult.failure('아이템은 최대 4개까지 장착할 수 있습니다.');
+    }
+    slots[emptyIndex] = instanceId;
+    state = state.copyWith(
+      equipments: state.equipments.copyWith(itemSlots: slots),
+    );
+    _saveToHive();
+    return result;
+  }
+
+  /// 시스템 카탈로그의 아이템을 사용자 인벤토리에 새 인스턴스로 지급한다.
+  OwnedItem grantItem({
+    required String itemId,
+    ItemUsageType usageType = ItemUsageType.unlimited,
+    Duration? duration,
+    int? maxUses,
+  }) {
+    final catalogItem = ItemCatalog.maybeOf(itemId);
+    if (catalogItem == null) {
+      throw ArgumentError.value(itemId, 'itemId', 'Unknown catalog item');
+    }
+    if (!catalogItem.enabled) {
+      throw StateError('비활성화된 아이템은 새로 지급할 수 없습니다: $itemId');
+    }
+    final owned = OwnedItem.grant(
+      itemId: itemId,
+      usageType: usageType,
+      duration: duration,
+      maxUses: maxUses,
+    );
+    state = state.copyWith(inventory: [...state.inventory, owned]);
+    _saveToHive();
+    return owned;
+  }
+
+  OwnedSkin grantSkin(String skinId) {
+    if (!CharacterCatalog.skinsById.containsKey(skinId)) {
+      throw ArgumentError.value(skinId, 'skinId', 'Unknown catalog skin');
+    }
+    final owned = OwnedSkin.grant(skinId: skinId);
+    state = state.copyWith(skins: [...state.skins, owned]);
+    _saveToHive();
+    return owned;
+  }
+
+  OwnedCharacter grantCharacter(String characterId) {
+    final character = CharacterCatalog.charactersById[characterId];
+    if (character == null) {
+      throw ArgumentError.value(
+        characterId,
+        'characterId',
+        'Unknown catalog character',
+      );
+    }
+    if (!character.enabled) {
+      throw StateError(
+        '비활성화된 캐릭터는 새로 지급할 수 없습니다: $characterId',
+      );
+    }
+    final owned = OwnedCharacter.grant(characterId: characterId);
+    state = state.copyWith(characters: [...state.characters, owned]);
+    _saveToHive();
+    return owned;
+  }
+
+  void unequipItemAt(int slotIndex) {
+    if (slotIndex < 0 || slotIndex >= Equipments.maxItemSlots) return;
+    final slots = [...state.equipments.itemSlots];
+    slots[slotIndex] = null;
+    state = state.copyWith(
+      equipments: state.equipments.copyWith(itemSlots: slots),
+    );
+    _saveToHive();
+  }
+
+  /// 스테이지 입장 1회당 횟수제 아이템의 사용 횟수를 1 차감한다.
+  void consumeEquippedItemUses() {
+    final equippedIds = state.equipments.itemSlots.whereType<String>().toSet();
+    var changed = false;
+    final nextInventory = state.inventory.map((owned) {
+      if (!equippedIds.contains(owned.instanceId)) return owned;
+      if (owned.usageType != ItemUsageType.countLimited) return owned;
+      changed = true;
+      return owned.consumeUse();
+    }).toList(growable: false);
+    if (!changed) return;
+    final now = DateTime.now();
+    final byInstanceId = {
+      for (final item in nextInventory) item.instanceId: item,
+    };
+    final nextSlots = state.equipments.itemSlots.map((instanceId) {
+      if (instanceId == null) return null;
+      return byInstanceId[instanceId]?.isUsableAt(now) ?? false
+          ? instanceId
+          : null;
+    }).toList(growable: false);
+    state = state.copyWith(
+      inventory: nextInventory,
+      equipments: state.equipments.copyWith(itemSlots: nextSlots),
+    );
+    _saveToHive();
+  }
+
   // ─────────────── 게터 ───────────────
 
   String get nickname => state.nickname;
@@ -117,5 +263,5 @@ class UserDataNotifier extends StateNotifier<UserData> {
   int get diamonds => state.diamonds;
   int get exp => state.exp;
   Equipments get equipments => state.equipments;
-  PlayerSkin get equippedPlayerSkin => state.equipments.playerSkin;
+  PlayerSkin get equippedPlayerSkin => state.equippedPlayerSkin;
 }

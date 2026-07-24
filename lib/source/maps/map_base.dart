@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
-import 'package:mygame/model/character_ability.dart';
+import 'package:mygame/model/ability/ability_stats.dart';
 
 /// 모든 스테이지 공통으로 필요한 정보/인터페이스
 abstract class BaseStageGame extends FlameGame {
@@ -21,7 +21,8 @@ abstract class BaseStageGame extends FlameGame {
   ValueNotifier<int> get playerMaxHp;
 
   /// 게임오버 오버레이에 넘길 플레이어 능력치
-  PlayerAbility get playerAbility;
+  AbilityStats get playerAbility;
+  AbilityStats get rewardAbility => playerAbility;
 
   // ───────── 배경 이미지 공통 설정 ─────────
 

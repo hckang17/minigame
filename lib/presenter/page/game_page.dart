@@ -118,6 +118,10 @@ class _GamePageState extends ConsumerState<GamePage>
             volume: _sfxVolume,
           );
 
+          // 실제 스테이지 시작 시점에 횟수제 아이템을 차감한다.
+          // Provider 변경을 build/initState 생명주기 밖에서 수행하기 위함이다.
+          ref.read(userDataProvider.notifier).consumeEquippedItemUses();
+
           // game.resumeEngine(); // 🔥 실제 게임 시작
           game.startStage();
         });
@@ -263,7 +267,7 @@ class _GamePageState extends ConsumerState<GamePage>
                 GameOverOverlay(
                   elapsedTime: game.elapsedTime.value,
                   score: game.score.value,
-                  playerAbility: game.playerAbility,
+                  playerAbility: game.rewardAbility,
                   onPressedHome: () => _goBackHome(context),
                 ),
 

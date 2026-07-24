@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import 'package:mygame/model/character_ability.dart';
+import 'package:mygame/model/ability/ability_stats.dart';
 import 'package:mygame/provider/user_data_provider.dart';
 import 'package:mygame/services/calculate_reward.dart';
 
@@ -19,7 +19,7 @@ class GameOverOverlay extends ConsumerStatefulWidget {
 
   final Duration elapsedTime;
   final int score;
-  final PlayerAbility playerAbility;
+  final AbilityStats playerAbility;
   final VoidCallback onPressedHome;
 
   @override

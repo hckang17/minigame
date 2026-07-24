@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "defaultStatProfileId": "main_character",
+  "defaultCharacterId": "starter_character",
+  "defaultSkinId": "default",
+  "statProfiles": [
+    {
+      "id": "main_character",
+      "maxHp": 3,
+      "moveSpeed": 260,
+      "goldBonusRate": 0,
+      "goldBonus": 0,
+      "expBonusRate": 0,
+      "expBonus": 0
+    },
+    {
+      "id": "map1_player",
+      "maxHp": 10,
+      "moveSpeed": 260,
+      "goldBonusRate": 0,
+      "goldBonus": 0,
+      "expBonusRate": 0,
+      "expBonus": 0
+    },
+    {
+      "id": "map2_player",
+      "maxHp": 10,
+      "moveSpeed": 270,
+      "goldBonusRate": 0,
+      "goldBonus": 0,
+      "expBonusRate": 0,
+      "expBonus": 0
+    },
+    {
+      "id": "map3_player",
+      "maxHp": 8,
+      "moveSpeed": 290,
+      "goldBonusRate": 0,
+      "goldBonus": 0,
+      "expBonusRate": 0,
+      "expBonus": 0
+    }
+  ],
+  "characters": [
+    {
+      "id": "starter_character",
+      "name": "기본 캐릭터",
+      "statProfileId": "main_character",
+      "stageStatProfileIds": {
+        "map1": "map1_player",
+        "map2": "map2_player",
+        "map3": "map3_player"
+      },
+      "enabled": true
+    }
+  ],
+  "skins": [
+    {
+      "id": "default",
+      "name": "기본 스킨",
+      "spritePath": "player_skin/default_skin/right_direction.png",
+      "statBonuses": {
+        "maxHp": 5,
+        "moveSpeed": 0,
+        "goldBonusRate": 0,
+        "goldBonus": 0,
+        "expBonusRate": 0,
+        "expBonus": 0
+      }
+    },
+    {
+      "id": "test_skin",
+      "name": "테스트 스킨1",
+      "spritePath": "player_skin/default_skin/left_direction.png",
+      "statBonuses": {
+        "maxHp": -5,
+        "moveSpeed": 0,
+        "goldBonusRate": 0.3,
+        "goldBonus": 100,
+        "expBonusRate": 0.3,
+        "expBonus": 20
+      }
+    },
+    {
+      "id": "HPMaxSkin",
+      "name": "테스트 스킨2",
+      "spritePath": "player_skin/default_skin/right_direction.png",
+      "statBonuses": {
+        "maxHp": 20,
+        "moveSpeed": 10,
+        "goldBonusRate": 0.3,
+        "goldBonus": 100,
+        "expBonusRate": 0.3,
+        "expBonus": 20
+      }
+    }
+  ]
+}

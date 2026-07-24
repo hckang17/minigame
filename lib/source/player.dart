@@ -6,58 +6,51 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flame/flame.dart';
 
-import 'package:mygame/model/character_ability.dart';
+import 'package:mygame/model/ability/ability_stats.dart';
+import 'package:mygame/model/character_catalog.dart';
 import 'package:mygame/model/skin.dart';
-import 'package:mygame/model/skin_ability.dart';
 
 // 🔥 방금 만든 Hitbox 클래스 import
 import 'player_hitbox.dart';
 
 class Player extends CircleComponent with KeyboardHandler, CollisionCallbacks {
   Player({
-    PlayerAbility? baseAbility,
+    AbilityStats? baseStats,
+    AbilityStats? equipmentStats,
     required PlayerSkin playerSkin,
     double radius = 5.0, // 실제 Enemy HitPoint는 작게 만들자.
     Anchor anchor = Anchor.center,
-  })  : _baseAbility = baseAbility ?? const PlayerAbility(),
+  })  : _baseStats = (baseStats ?? CharacterCatalog.defaultStats)
+            .add(equipmentStats ?? AbilityStats.zero),
         _skin = playerSkin,
         super(
           radius: radius,
           anchor: anchor,
         ) {
     // 최종 능력치 계산 (기본 + 스킨 보너스)
-    final SkinAbility skinAbility = _skin.skinAbility;
+    _stats = _baseStats.add(_skin.statBonuses);
 
-    _ability = _baseAbility.addBonus(
-      maxHpBonus: skinAbility.maxHpBonus,
-      moveSpeedBonus: skinAbility.moveSpeedBonus,
-      goldBonusRateBonus: skinAbility.goldBonusRateBonus,
-      expBonusRateBonus: skinAbility.expBonusRateBonus,
-      goldBonusBonus: skinAbility.goldBonus,
-      expBonusBonus: skinAbility.expBonus,
-    );
-
-    currentHp = _ability.maxHp;
+    currentHp = _stats.maxHp;
   }
 
   // ✅ 기본 이동 사용 여부 (키보드 + 조이스틱 방향)
   bool enableAutoMove = true;
 
   /// 기본 능력치 (레벨, 캐릭터 타입 등)
-  final PlayerAbility _baseAbility;
+  final AbilityStats _baseStats;
 
   /// 플레이어 스킨
   final PlayerSkin _skin;
   PlayerSkin get skin => _skin;
 
   /// 실제로 게임에서 사용되는 최종 능력치
-  late final PlayerAbility _ability;
-  PlayerAbility get ability => _ability;
+  late final AbilityStats _stats;
+  AbilityStats get stats => _stats;
 
-  int get maxHp => _ability.maxHp;
-  double get moveSpeed => _ability.moveSpeed;
-  double get goldBonusRate => _ability.goldBonusRate;
-  double get expBonusRate => _ability.expBonusRate;
+  int get maxHp => _stats.maxHp;
+  double get moveSpeed => _stats.moveSpeed;
+  double get goldBonusRate => _stats.goldBonusRate;
+  double get expBonusRate => _stats.expBonusRate;
 
   /// 현재 체력
   late int currentHp;
@@ -227,6 +220,11 @@ class Player extends CircleComponent with KeyboardHandler, CollisionCallbacks {
       debugPrint('[Player] onDeath호출!!');
       onDeath();
     }
+  }
+
+  void restoreHp(int amount) {
+    if (amount <= 0) return;
+    currentHp = (currentHp + amount).clamp(0, maxHp);
   }
 
   void onDeath() {

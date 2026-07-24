@@ -2,13 +2,19 @@ import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mygame/main.dart';
+import 'package:mygame/model/ability/ability_stats.dart';
+import 'package:mygame/model/ability/item_ability.dart';
+import 'package:mygame/model/item.dart';
 import 'package:mygame/model/main_menu_item.dart';
 import 'package:mygame/model/skin.dart';
 import 'package:mygame/presenter/widget/asset_or_icon.dart';
+import 'package:mygame/presenter/widget/equipped_item_dialog.dart';
+import 'package:mygame/presenter/widget/item_artwork.dart';
 import 'package:mygame/presenter/widget/main_top_bar.dart';
 import 'package:mygame/provider/setting_data_provider.dart';
 import 'package:mygame/provider/user_data_provider.dart';
 import 'package:mygame/router/app_router.dart';
+import 'package:mygame/services/item_effect_engine.dart';
 import 'package:mygame/source/maps/map_definition.dart';
 import 'package:mygame/source/maps/map_register.dart';
 
@@ -51,17 +57,39 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
   }
 
   void _changeSkin(int direction) {
-    const skins = PlayerSkin.allSkins;
-    final current = ref.read(userDataProvider).equipments.playerSkin;
-    final currentIndex = skins.indexWhere((skin) => skin.id == current.id);
+    final user = ref.read(userDataProvider);
+    final skins = user.skins;
+    final currentIndex = skins.indexWhere(
+      (skin) => skin.instanceId == user.equipments.skinInstanceId,
+    );
     final nextIndex = (currentIndex + direction + skins.length) % skins.length;
-    ref.read(userDataProvider.notifier).setPlayerSkin(skins[nextIndex]);
+    ref.read(userDataProvider.notifier).equipSkin(skins[nextIndex].instanceId);
   }
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _showEquippedItem(
+    int slotIndex,
+    OwnedItem ownedItem,
+  ) async {
+    final action = await EquippedItemDialog.show(
+      context,
+      ownedItem: ownedItem,
+      item: ItemCatalog.of(ownedItem.itemId),
+    );
+    if (!mounted || action == null) return;
+
+    switch (action) {
+      case EquippedItemDialogAction.unequip:
+        ref.read(userDataProvider.notifier).unequipItemAt(slotIndex);
+        _showMessage('아이템을 장착 해제했습니다.');
+      case EquippedItemDialogAction.change:
+        await Navigator.of(context).pushNamed(AppRoutes.items);
+    }
   }
 
   void _openStageSelector() {
@@ -107,7 +135,8 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
       case MainMenuAction.character:
         _showMessage('좌우 화살표로 캐릭터 스킨을 변경할 수 있어요.');
       case MainMenuAction.item:
-        _showMessage('아이템 메뉴는 다음 화면 연결을 준비 중입니다.');
+        Navigator.of(context).pushNamed(AppRoutes.items);
+        return;
       case MainMenuAction.quest:
       case MainMenuAction.achievement:
       case MainMenuAction.event:
@@ -118,7 +147,8 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(userDataProvider);
-    final skin = user.equipments.playerSkin;
+    final skin = user.equippedPlayerSkin;
+    final characterStats = user.equippedCharacterDefinition.baseStats;
 
     return Scaffold(
       backgroundColor: const Color(0xff0b2132),
@@ -156,6 +186,8 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
                                     Expanded(
                                       flex: 3,
                                       child: _CharacterCard(
+                                        characterName: user
+                                            .equippedCharacterDefinition.name,
                                         skin: skin,
                                         onPrevious: () => _changeSkin(-1),
                                         onNext: () => _changeSkin(1),
@@ -164,18 +196,38 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
                                     const SizedBox(width: 14),
                                     Expanded(
                                       flex: 2,
-                                      child: _AbilityCard(skin: skin),
+                                      child: _AbilityCard(
+                                        skin: skin,
+                                        baseStats: characterStats,
+                                        equippedItems: user.equippedItems,
+                                      ),
                                     ),
                                   ],
                                 )
-                              else ...[
+                              else
                                 _CharacterCard(
+                                  characterName:
+                                      user.equippedCharacterDefinition.name,
                                   skin: skin,
                                   onPrevious: () => _changeSkin(-1),
                                   onNext: () => _changeSkin(1),
                                 ),
-                                const SizedBox(height: 12),
-                                _AbilityCard(skin: skin),
+                              const SizedBox(height: 10),
+                              _EquipmentPanel(
+                                slots: user.equipments.itemSlots,
+                                inventory: user.inventory,
+                                onItemPressed: _showEquippedItem,
+                                onEmptyPressed: () => Navigator.of(
+                                  context,
+                                ).pushNamed(AppRoutes.items),
+                              ),
+                              if (!wide) ...[
+                                const SizedBox(height: 10),
+                                _AbilityCard(
+                                  skin: skin,
+                                  baseStats: characterStats,
+                                  equippedItems: user.equippedItems,
+                                ),
                               ],
                               const SizedBox(height: 14),
                               Row(
@@ -230,11 +282,13 @@ class _MainPageState extends ConsumerState<MainPage> with RouteAware {
 
 class _CharacterCard extends StatelessWidget {
   const _CharacterCard({
+    required this.characterName,
     required this.skin,
     required this.onPrevious,
     required this.onNext,
   });
 
+  final String characterName;
   final PlayerSkin skin;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
@@ -283,9 +337,26 @@ class _CharacterCard extends StatelessWidget {
                 borderRadius:
                     BorderRadius.vertical(bottom: Radius.circular(18)),
               ),
-              child: const Text(
-                '현재 착용 중인 스킨',
-                style: TextStyle(fontWeight: FontWeight.w800),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    characterName,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const Text(
+                    'CHARACTER',
+                    style: TextStyle(
+                      color: Color(0xff8fc7e6),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -323,6 +394,108 @@ class _CharacterCard extends StatelessWidget {
   }
 }
 
+class _EquipmentPanel extends StatelessWidget {
+  const _EquipmentPanel({
+    required this.slots,
+    required this.inventory,
+    required this.onItemPressed,
+    required this.onEmptyPressed,
+  });
+
+  final List<String?> slots;
+  final List<OwnedItem> inventory;
+  final void Function(int slotIndex, OwnedItem item) onItemPressed;
+  final VoidCallback onEmptyPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final byInstanceId = {
+      for (final owned in inventory) owned.instanceId: owned,
+    };
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final slotSize = ((constraints.maxWidth - 36) / 4).clamp(48.0, 76.0);
+        return SizedBox(
+          height: slotSize + 8,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(4, (index) {
+              final instanceId = index < slots.length ? slots[index] : null;
+              final owned =
+                  instanceId == null ? null : byInstanceId[instanceId];
+              final item = owned == null ? null : ItemCatalog.of(owned.itemId);
+              return Padding(
+                padding: EdgeInsets.only(left: index == 0 ? 0 : 12),
+                child: _MainEquippedSlot(
+                  key: ValueKey('main_equipped_item_slot_$index'),
+                  slotIndex: index,
+                  size: slotSize,
+                  item: item,
+                  onPressed: owned == null
+                      ? onEmptyPressed
+                      : () => onItemPressed(index, owned),
+                ),
+              );
+            }),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MainEquippedSlot extends StatelessWidget {
+  const _MainEquippedSlot({
+    required this.slotIndex,
+    required this.size,
+    required this.item,
+    required this.onPressed,
+    super.key,
+  });
+
+  final int slotIndex;
+  final double size;
+  final GameItem? item;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: item?.name ?? '빈 아이템 슬롯 ${slotIndex + 1}',
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(size * .16),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(size * .16),
+          child: SizedBox.square(
+            dimension: size,
+            child: item == null
+                ? DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0x66102030),
+                      borderRadius: BorderRadius.circular(size * .16),
+                      border: Border.all(
+                        color: const Color(0xff405b70),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.add_rounded,
+                      color: const Color(0xff6989a0),
+                      size: size * .38,
+                    ),
+                  )
+                : ItemArtwork(item: item!, size: size),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ArrowButton extends StatelessWidget {
   const _ArrowButton({required this.icon, required this.onPressed});
 
@@ -344,37 +517,60 @@ class _ArrowButton extends StatelessWidget {
 }
 
 class _AbilityCard extends StatelessWidget {
-  const _AbilityCard({required this.skin});
+  const _AbilityCard({
+    required this.skin,
+    required this.baseStats,
+    required this.equippedItems,
+  });
 
   final PlayerSkin skin;
+  final AbilityStats baseStats;
+  final List<OwnedItem> equippedItems;
 
   @override
   Widget build(BuildContext context) {
-    final ability = skin.skinAbility;
-    final stats = <(IconData, Color, String, String)>[
+    final character = skin.statBonuses;
+    final itemAbility = ItemEffectRuntime(equippedItems).passiveAbility;
+    final stats = <(IconData, Color, String, String, String?)>[
       (
         Icons.favorite_rounded,
         const Color(0xff66e36c),
         '체력',
-        '${3 + ability.maxHpBonus}'
+        '${baseStats.maxHp + character.maxHp}',
+        itemAbility.maxHp == 0 ? null : '${itemAbility.maxHp}',
       ),
       (
         Icons.directions_run_rounded,
         const Color(0xff65cfff),
         '이동 속도',
-        '${(260 + ability.moveSpeedBonus).round()}'
+        '${(baseStats.moveSpeed + character.moveSpeed).round()}',
+        itemAbility.moveSpeed == 0 ? null : '${itemAbility.moveSpeed.round()}',
       ),
       (
         Icons.monetization_on_rounded,
         const Color(0xffffc548),
         '골드 보너스',
-        '+${(ability.goldBonusRateBonus * 100).round()}%'
+        _rewardValue(
+          rate: character.goldBonusRate,
+          flat: character.goldBonus,
+        ),
+        _optionalRewardValue(
+          rate: itemAbility.goldBonusRate,
+          flat: itemAbility.goldBonus,
+        ),
       ),
       (
         Icons.auto_awesome_rounded,
         const Color(0xffd9a2ff),
         '경험치 보너스',
-        '+${(ability.expBonusRateBonus * 100).round()}%'
+        _rewardValue(
+          rate: character.expBonusRate,
+          flat: character.expBonus,
+        ),
+        _optionalRewardValue(
+          rate: itemAbility.expBonusRate,
+          flat: itemAbility.expBonus,
+        ),
       ),
     ];
 
@@ -413,21 +609,185 @@ class _AbilityCard extends StatelessWidget {
                       child: Text(stat.$3,
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),
-                    Text(stat.$4,
-                        style: const TextStyle(fontWeight: FontWeight.w900)),
+                    Flexible(
+                      flex: 2,
+                      child: _StatValue(
+                        characterValue: stat.$4,
+                        itemValue: stat.$5,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
           OutlinedButton.icon(
-            onPressed: () {},
+            onPressed: () => _showConditionalEffects(context),
             icon: const Icon(Icons.search_rounded, size: 18),
-            label: const Text('자세히 보기'),
+            label: const Text('더보기'),
           ),
         ],
       ),
     );
   }
+
+  void _showConditionalEffects(BuildContext context) {
+    final effects = <({GameItem item, ItemAbility ability})>[
+      for (final owned in equippedItems)
+        for (final ability in ItemCatalog.of(owned.itemId).abilities)
+          if (owned.isUsableAt(DateTime.now()) && !ability.isPassive)
+            (item: ItemCatalog.of(owned.itemId), ability: ability),
+    ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xff102a40),
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                '조건부 아이템 효과',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                '아래 효과는 능력치 합계에 포함되지 않으며 조건 달성 시 발동합니다.',
+                style: TextStyle(color: Color(0xff9db6c9), fontSize: 12),
+              ),
+              const SizedBox(height: 14),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .52,
+                ),
+                child: effects.isEmpty
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          '장착 중인 조건부 효과가 없습니다.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Color(0xff9db6c9)),
+                        ),
+                      )
+                    : ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: effects.length,
+                        itemBuilder: (context, index) {
+                          final effect = effects[index];
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xff173750),
+                              borderRadius: BorderRadius.circular(11),
+                              border:
+                                  Border.all(color: const Color(0xff38617e)),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.bolt_rounded,
+                                  color: Color(0xffffd45c),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        effect.item.name,
+                                        style: const TextStyle(
+                                          color: Color(0xff62c9ff),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        effect.ability.description,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatValue extends StatelessWidget {
+  const _StatValue({
+    required this.characterValue,
+    required this.itemValue,
+  });
+
+  final String characterValue;
+  final String? itemValue;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: RichText(
+          textAlign: TextAlign.end,
+          text: TextSpan(
+            style: DefaultTextStyle.of(context).style.copyWith(
+                  fontWeight: FontWeight.w900,
+                ),
+            children: [
+              TextSpan(text: characterValue),
+              if (itemValue != null) ...[
+                TextSpan(
+                  text: itemValue!.startsWith('-') ? ' ' : ' + ',
+                  style: const TextStyle(color: Color(0xff7897ad)),
+                ),
+                TextSpan(
+                  text: itemValue,
+                  style: const TextStyle(color: Color(0xff62c9ff)),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _rewardValue({required double rate, required int flat}) {
+  final values = <String>[
+    if (rate != 0) _signedValue((rate * 100).round(), suffix: '%'),
+    if (flat != 0) _signedValue(flat),
+  ];
+  return values.isEmpty ? '+0%' : values.join(' · ');
+}
+
+String? _optionalRewardValue({required double rate, required int flat}) {
+  if (rate == 0 && flat == 0) return null;
+  final value = _rewardValue(rate: rate, flat: flat);
+  return value.startsWith('+') ? value.substring(1) : value;
+}
+
+String _signedValue(int value, {String suffix = ''}) {
+  return value > 0 ? '+$value$suffix' : '$value$suffix';
 }
 
 class _FeatureButton extends StatelessWidget {
